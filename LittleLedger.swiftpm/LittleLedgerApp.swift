@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 @main
-struct ExpenseWallApp: App {
+struct LittleLedgerApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

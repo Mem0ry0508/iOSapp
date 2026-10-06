@@ -1,4 +1,4 @@
-# 記帳小本 ExpenseWall
+# 記帳小本 LittleLedger
 
 像滑動態貼文一樣記帳的 iOS App。每一筆消費都是一則貼文：大大的金額、一句吐槽、一個心情表情。
 **目前版本：原型 v0.1（iOS 課堂作業初版）**
@@ -7,7 +7,7 @@ SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援
 
 ## 怎麼開
 
-1. 用 Xcode 開啟 `ExpenseWall.swiftpm`
+1. 用 Xcode 開啟 `LittleLedger.swiftpm`
 2. 選一台 iPhone 模擬器（iOS 17+）或接上實機 → Run
 3. 第一次啟動會自動放入範例資料（約 6 週，中間有幾段空白日）
 
@@ -34,8 +34,8 @@ SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援
 ## 檔案結構
 
 ```
-ExpenseWall.swiftpm
-├── ExpenseWallApp.swift   App 入口、ModelContainer
+LittleLedger.swiftpm
+├── LittleLedgerApp.swift   App 入口、ModelContainer
 ├── ContentView.swift      TabView、首次啟動載入範例資料
 ├── Models.swift           Expense、分類、心情、Streak 計算
 ├── SampleData.swift       範例資料

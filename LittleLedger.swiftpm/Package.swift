@@ -16,7 +16,7 @@ let package = Package(
         .iOSApplication(
             name: "記帳小本",
             targets: ["AppModule"],
-            bundleIdentifier: "com.mem0ry.expensefeed",
+            bundleIdentifier: "com.mem0ry.littleledger",
             teamIdentifier: "X8SBX86QV7",
             displayVersion: "1.0",
             bundleVersion: "1",
