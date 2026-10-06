@@ -8,13 +8,13 @@ import PackageDescription
 import AppleProductTypes
 
 let package = Package(
-    name: "帳牆",
+    name: "記帳小本",
     platforms: [
         .iOS("17.0")
     ],
     products: [
         .iOSApplication(
-            name: "帳牆",
+            name: "記帳小本",
             targets: ["AppModule"],
             bundleIdentifier: "com.mem0ry.expensefeed",
             teamIdentifier: "X8SBX86QV7",

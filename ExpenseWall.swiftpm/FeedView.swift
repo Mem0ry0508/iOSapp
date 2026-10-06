@@ -78,7 +78,7 @@ struct FeedView: View {
                 .padding(.bottom, 100)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("帳牆")
+            .navigationTitle("記帳小本")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
