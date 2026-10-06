@@ -86,3 +86,45 @@ fastlane/test_output
 iOSInjectionProject/
 
 # End of https://www.toptal.com/developers/gitignore/api/swift
+
+# ---- Additions ----
+
+### macOS ###
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+### Xcode user state ###
+*.xcuserstate
+*.xcuserdatad/
+*.xcscmblueprint
+*.xcbkptlist
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+.swiftpm/configuration/
+
+### Build output ###
+.swiftpm/xcode/xcuserdata/
+*.xcarchive
+*.xcresult
+*.app
+*.app.dSYM.zip
+
+### Editors ###
+.idea/
+.vscode/
+*.swp
+*~
+
+### Secrets / local config (never commit) ###
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+Secrets.xcconfig
+
+### Windows ###
+Thumbs.db
