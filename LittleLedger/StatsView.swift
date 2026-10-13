@@ -3,16 +3,19 @@ import SwiftData
 import Charts
 
 enum StatsRange: String, CaseIterable, Identifiable {
-    case week = "本週"
-    case month = "本月"
+    case month = "月"
+    case halfYear = "半年"
+    case year = "年"
 
     var id: String { rawValue }
 
-    var component: Calendar.Component {
-        switch self {
-        case .week: .weekOfYear
-        case .month: .month
-        }
+    /// 長條圖每根代表一天（月）或一個月（半年、年）
+    var barUnit: Calendar.Component {
+        self == .month ? .day : .month
+    }
+
+    var barTitle: String {
+        self == .month ? "每日花費" : "每月花費"
     }
 }
 
@@ -22,28 +25,47 @@ struct CategoryTotal: Identifiable {
     var id: String { category.rawValue }
 }
 
-struct DayTotal: Identifiable {
-    let day: Date
+struct BarTotal: Identifiable {
+    let date: Date
     let total: Double
-    var id: Date { day }
+    var id: Date { date }
+}
+
+extension Date {
+    var startOfMonth: Date {
+        Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: self)) ?? self
+    }
 }
 
 struct StatsView: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
-    @State private var range: StatsRange = .week
+    @State private var range: StatsRange = .month
     @State private var offset = 0
-    @State private var showCalendar = false
 
     // MARK: 計算
 
-    private var referenceDate: Date {
-        Calendar.current.date(byAdding: range.component, value: offset, to: .now) ?? .now
+    /// 目前要看的區間 [start, end)
+    private var interval: (start: Date, end: Date) {
+        let cal = Calendar.current
+        switch range {
+        case .month:
+            let start = (cal.date(byAdding: .month, value: offset, to: .now) ?? .now).startOfMonth
+            return (start, cal.date(byAdding: .month, value: 1, to: start) ?? start)
+        case .halfYear:
+            // 近 6 個月：以「目前月份」為最後一個月，每按一次移動一個月
+            let last = (cal.date(byAdding: .month, value: offset, to: .now) ?? .now).startOfMonth
+            let end = cal.date(byAdding: .month, value: 1, to: last) ?? last
+            return (cal.date(byAdding: .month, value: -6, to: end) ?? last, end)
+        case .year:
+            let shifted = cal.date(byAdding: .year, value: offset, to: .now) ?? .now
+            let start = cal.date(from: cal.dateComponents([.year], from: shifted)) ?? shifted
+            return (start, cal.date(byAdding: .year, value: 1, to: start) ?? start)
+        }
     }
 
     private var filtered: [Expense] {
-        expenses.filter {
-            Calendar.current.isDate($0.date, equalTo: referenceDate, toGranularity: range.component)
-        }
+        let range = interval
+        return expenses.filter { $0.date >= range.start && $0.date < range.end }
     }
 
     private var total: Double {
@@ -56,23 +78,23 @@ struct StatsView: View {
             .sorted { $0.total > $1.total }
     }
 
-    private var dayTotals: [DayTotal] {
-        Dictionary(grouping: filtered, by: { $0.date.startOfDay })
-            .map { DayTotal(day: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
-            .sorted { $0.day < $1.day }
+    private var barTotals: [BarTotal] {
+        Dictionary(grouping: filtered, by: { range == .month ? $0.date.startOfDay : $0.date.startOfMonth })
+            .map { BarTotal(date: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
+            .sorted { $0.date < $1.date }
     }
 
     private var periodTitle: String {
-        let date = referenceDate
-        switch range {
-        case .week:
-            if let interval = Calendar.current.dateInterval(of: .weekOfYear, for: date) {
-                let end = Calendar.current.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
-                return interval.start.formatted(.dateTime.month().day()) + " – " + end.formatted(.dateTime.month().day())
-            }
-            return "本週"
+        let cal = Calendar.current
+        let range = interval
+        switch self.range {
         case .month:
-            return date.formatted(.dateTime.year().month())
+            return range.start.formatted(.dateTime.year().month())
+        case .halfYear:
+            let last = cal.date(byAdding: .month, value: -1, to: range.end) ?? range.end
+            return range.start.formatted(.dateTime.year().month()) + " – " + last.formatted(.dateTime.year().month())
+        case .year:
+            return range.start.formatted(.dateTime.year())
         }
     }
 
@@ -80,28 +102,6 @@ struct StatsView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if showCalendar {
-                    StatsCalendarView(expenses: expenses)
-                } else {
-                    chartsPage
-                }
-            }
-            .navigationTitle(showCalendar ? "行事曆" : "統計")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showCalendar.toggle()
-                    } label: {
-                        Image(systemName: showCalendar ? "chart.pie" : "calendar")
-                    }
-                    .accessibilityLabel(showCalendar ? "切換為圖表" : "切換為行事曆")
-                }
-            }
-        }
-    }
-
-    private var chartsPage: some View {
             ScrollView {
                 VStack(spacing: 16) {
                     Picker("範圍", selection: $range) {
@@ -148,6 +148,8 @@ struct StatsView: View {
                 .padding(16)
             }
             .background(Color(.systemGroupedBackground))
+            .navigationTitle("統計")
+        }
     }
 
     private var donutCard: some View {
@@ -200,10 +202,10 @@ struct StatsView: View {
 
     private var barCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("每日花費").font(.headline)
+            Text(range.barTitle).font(.headline)
 
-            Chart(dayTotals) { item in
-                BarMark(x: .value("日期", item.day, unit: .day),
+            Chart(barTotals) { item in
+                BarMark(x: .value("日期", item.date, unit: range.barUnit),
                         y: .value("金額", item.total))
                     .foregroundStyle(Color.orange.gradient)
                     .cornerRadius(3)
