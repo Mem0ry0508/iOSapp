@@ -3,15 +3,15 @@
 像滑動態貼文一樣記帳的 iOS App。每一天是一個大框框，裡面列出當天的每一筆消費：分類、金額、一句吐槽。
 **目前版本：原型 v0.1（iOS 課堂作業初版）**
 
-SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援 iPhone。
+SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 16 以上，只支援 iPhone（直向）。
 
 ## 怎麼開
 
-1. 用 Xcode 開啟 `LittleLedger.swiftpm`
+1. 用 Xcode 開啟 `LittleLedger.xcodeproj`
 2. 選一台 iPhone 模擬器（iOS 17+）或接上實機 → Run
 3. 第一次啟動會自動放入範例資料（約 6 週，中間有幾段空白日）
 
-實機要在 Xcode 的 Signing 設定選你自己的 Team。
+實機：專案已預設 Team，若要換成別的帳號，到 target → Signing & Capabilities 修改。
 
 ## 畫面
 
@@ -34,16 +34,17 @@ SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援
 ## 檔案結構
 
 ```
-LittleLedger.swiftpm
-├── LittleLedgerApp.swift   App 入口、ModelContainer
-├── ContentView.swift      TabView、首次啟動載入範例資料
-├── Models.swift           Expense、分類、心情、Streak 計算
-├── SampleData.swift       範例資料
-├── FeedView.swift         動態牆（一天一框、左滑刪除）
-├── ExpenseRow.swift       一天框框裡的單筆消費
-├── AddExpenseView.swift   新增記帳（分類格 + 計算機鍵盤）
-├── StatsView.swift        統計圖表
-└── StreakView.swift       連續記帳月曆
+LittleLedger.xcodeproj
+LittleLedger/                 ← 原始碼資料夾（與專案同步，新增檔案會自動加入）
+├── LittleLedgerApp.swift     App 入口、ModelContainer
+├── ContentView.swift         TabView、首次啟動載入範例資料
+├── Models.swift              Expense、分類、Streak 計算
+├── SampleData.swift          範例資料
+├── FeedView.swift            動態牆（一天一框、左滑刪除）
+├── ExpenseRow.swift          一天框框裡的單筆消費
+├── AddExpenseView.swift      新增記帳（分類格 + 計算機鍵盤）
+├── StatsView.swift           統計圖表
+└── StreakView.swift          連續記帳月曆
 ```
 
 ## 還沒做（之後可以加）
