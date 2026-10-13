@@ -3,6 +3,7 @@ import SwiftData
 
 /// 統計頁的「行事曆」模式：月曆 + 有記帳的日子標點 + 點日期看當天明細
 struct StatsCalendarView: View {
+    @Environment(\.modelContext) private var context
     let expenses: [Expense]
 
     @State private var monthOffset = 0
@@ -49,15 +50,42 @@ struct StatsCalendarView: View {
     // MARK: 畫面
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
+        List {
+            Section {
                 calendarCard
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 0, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 summaryCard
-                listCard
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 0, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-            .padding(16)
+
+            // 當天明細：可左滑刪除
+            Section {
+                if dayExpenses.isEmpty {
+                    Text("這一天沒有記帳")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                } else {
+                    ForEach(dayExpenses) { item in
+                        ExpenseRow(expense: item)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    delete(item)
+                                } label: {
+                                    Label("刪除", systemImage: "trash")
+                                }
+                            }
+                    }
+                }
+            }
         }
-        .background(Color(.systemGroupedBackground))
+        .listStyle(.insetGrouped)
+        .contentMargins(.bottom, 90, for: .scrollContent)
     }
 
     private var calendarCard: some View {
@@ -177,25 +205,11 @@ struct StatsCalendarView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private var listCard: some View {
-        VStack(spacing: 0) {
-            if dayExpenses.isEmpty {
-                Text("這一天沒有記帳")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 28)
-            } else {
-                ForEach(Array(dayExpenses.enumerated()), id: \.element.persistentModelID) { index, item in
-                    if index > 0 { Divider().padding(.leading, 16) }
-                    ExpenseRow(expense: item)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                }
-            }
+    private func delete(_ expense: Expense) {
+        withAnimation {
+            context.delete(expense)
+            try? context.save()
         }
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     private func changeMonth(_ delta: Int) {
