@@ -28,13 +28,6 @@ struct DayTotal: Identifiable {
     var id: Date { day }
 }
 
-struct MoodAverage: Identifiable {
-    let mood: Mood
-    let average: Double
-    let count: Int
-    var id: String { mood.rawValue }
-}
-
 struct StatsView: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @State private var range: StatsRange = .week
@@ -66,15 +59,6 @@ struct StatsView: View {
         Dictionary(grouping: filtered, by: { $0.date.startOfDay })
             .map { DayTotal(day: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
             .sorted { $0.day < $1.day }
-    }
-
-    private var moodAverages: [MoodAverage] {
-        Dictionary(grouping: filtered, by: { $0.mood })
-            .map { entry in
-                let sum = entry.value.reduce(0) { $0 + $1.amount }
-                return MoodAverage(mood: entry.key, average: sum / Double(entry.value.count), count: entry.value.count)
-            }
-            .sorted { $0.average > $1.average }
     }
 
     private var periodTitle: String {
@@ -136,7 +120,6 @@ struct StatsView: View {
                     } else {
                         donutCard
                         barCard
-                        moodCard
                     }
                 }
                 .padding(16)
@@ -206,36 +189,6 @@ struct StatsView: View {
             }
             .frame(height: 170)
         }
-        .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
-
-    private var moodCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("心情 × 花費").font(.headline)
-
-            if let top = moodAverages.first {
-                Text("「\(top.mood.label)」的時候花最多，平均每筆 \(money(top.average))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            ForEach(moodAverages) { item in
-                HStack {
-                    Text(item.mood.emoji).font(.title3)
-                    Text(item.mood.label).font(.subheadline)
-                    Text("\(item.count) 筆")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("平均 \(money(item.average))")
-                        .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))

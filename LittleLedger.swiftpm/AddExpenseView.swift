@@ -76,7 +76,6 @@ struct AddExpenseView: View {
 
     @State private var expression = ""
     @State private var category: ExpenseCategory = .food
-    @State private var mood: Mood = .ok
     @State private var note = ""
     @State private var date = Date()
     @State private var errorMessage: String?
@@ -255,19 +254,6 @@ struct AddExpenseView: View {
                     .padding(.vertical, 5)
                     .background(Color(.systemGray5))
                     .clipShape(Capsule())
-
-                ForEach(Mood.allCases) { item in
-                    Button {
-                        mood = item
-                    } label: {
-                        Text(item.emoji)
-                            .font(.title3)
-                            .padding(4)
-                            .background(mood == item ? accent.opacity(0.2) : Color.clear)
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                }
 
                 Spacer(minLength: 0)
 
@@ -482,7 +468,6 @@ struct AddExpenseView: View {
 
         let expense = Expense(amount: amount,
                               category: category,
-                              mood: mood,
                               note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                               date: saveDate,
                               photoData: photoData)

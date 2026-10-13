@@ -1,10 +1,13 @@
 import SwiftUI
 import SwiftData
 
+/// 同一天的所有消費
 struct DayGroup: Identifiable {
     let day: Date
     let items: [Expense]
+
     var id: Date { day }
+    var total: Double { items.reduce(0) { $0 + $1.amount } }
 }
 
 struct FeedView: View {
@@ -32,52 +35,52 @@ struct FeedView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(spacing: 12, pinnedViews: []) {
+            List {
+                Section {
                     HStack(spacing: 10) {
                         SummaryTile(title: "本週花費", value: money(weekTotal))
                         SummaryTile(title: "本月花費", value: money(monthTotal))
                     }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
 
-                    if expenses.isEmpty {
-                        VStack(spacing: 8) {
-                            Image(systemName: "square.and.pencil")
-                                .font(.largeTitle)
-                                .foregroundStyle(.secondary)
-                            Text("還沒有任何貼文")
-                                .font(.headline)
-                            Text("點右下角的 + 發第一則消費貼文")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.top, 60)
-                    }
+                // 一天一個大框框：第一列是日期與當天總額，其餘是當天每筆消費（可左滑刪除）
+                ForEach(groups) { group in
+                    Section {
+                        DayHeaderRow(day: group.day, total: group.total)
 
-                    ForEach(groups) { group in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(title(for: group.day))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 6)
-
-                            ForEach(group.items) { expense in
-                                ExpenseCard(expense: expense)
-                                    .contextMenu {
-                                        Button(role: .destructive) {
-                                            context.delete(expense)
-                                        } label: {
-                                            Label("刪除這則貼文", systemImage: "trash")
-                                        }
+                        ForEach(group.items) { expense in
+                            ExpenseRow(expense: expense)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                    Button(role: .destructive) {
+                                        delete(expense)
+                                    } label: {
+                                        Label("刪除", systemImage: "trash")
                                     }
-                            }
+                                }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 100)
             }
-            .background(Color(.systemGroupedBackground))
+            .listStyle(.insetGrouped)
+            .contentMargins(.bottom, 90, for: .scrollContent)
+            .overlay {
+                if expenses.isEmpty {
+                    VStack(spacing: 8) {
+                        Image(systemName: "square.and.pencil")
+                            .font(.largeTitle)
+                            .foregroundStyle(.secondary)
+                        Text("還沒有任何紀錄")
+                            .font(.headline)
+                        Text("點右下角的 + 記下第一筆")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 120)
+                }
+            }
             .navigationTitle("記帳小本")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -119,11 +122,41 @@ struct FeedView: View {
         }
     }
 
-    private func title(for day: Date) -> String {
+    private func delete(_ expense: Expense) {
+        withAnimation {
+            context.delete(expense)
+            try? context.save()
+        }
+    }
+}
+
+/// 一天的框框最上面那一列：日期 + 當天總額
+struct DayHeaderRow: View {
+    let day: Date
+    let total: Double
+
+    private var title: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_TW")
+        formatter.dateFormat = "yyyy/MM/dd EEEE"
+        let base = formatter.string(from: day)
+
         let cal = Calendar.current
-        if cal.isDateInToday(day) { return "今天" }
-        if cal.isDateInYesterday(day) { return "昨天" }
-        return day.formatted(.dateTime.month().day().weekday(.abbreviated))
+        if cal.isDateInToday(day) { return "今天 " + base }
+        if cal.isDateInYesterday(day) { return "昨天 " + base }
+        return base
+    }
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.subheadline.weight(.bold))
+            Spacer()
+            Text(money(total))
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(.orange)
+        }
     }
 }
 

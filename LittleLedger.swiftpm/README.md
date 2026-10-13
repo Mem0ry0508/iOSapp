@@ -1,6 +1,6 @@
 # 記帳小本 LittleLedger
 
-像滑動態貼文一樣記帳的 iOS App。每一筆消費都是一則貼文：大大的金額、一句吐槽、一個心情表情。
+像滑動態貼文一樣記帳的 iOS App。每一天是一個大框框，裡面列出當天的每一筆消費：分類、金額、一句吐槽。
 **目前版本：原型 v0.1（iOS 課堂作業初版）**
 
 SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援 iPhone。
@@ -17,9 +17,9 @@ SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援
 
 | Tab | 檔案 | 說明 |
 |---|---|---|
-| 動態牆 | FeedView / ExpenseCard | 週／月花費卡片 + 依日期分組的消費貼文；右下角 + 新增；長按貼文可刪除；右上角選單可載入範例或清空 |
-| 新增記帳 | AddExpenseView | 上方選分類，下方計算機鍵盤（支援 + − × ÷）；可選心情、備註、照片，可補記過去的日期 |
-| 統計 | StatsView | 週／月切換與前後期間、分類甜甜圈圖、每日長條圖、心情 × 花費平均 |
+| 動態牆 | FeedView / ExpenseRow | 週／月花費卡片 + 一天一個大框框（日期、當天總額、當天每筆消費）；**左滑任一筆即可刪除**；右下角 + 新增；右上角選單可載入範例或清空 |
+| 新增記帳 | AddExpenseView | 上方選分類，下方計算機鍵盤（支援 + − × ÷）；可選備註、照片，可補記過去的日期 |
+| 統計 | StatsView | 週／月切換與前後期間、分類甜甜圈圖、每日長條圖 |
 | 連續記帳 | StreakView | 連續天數、鼓勵語、月曆（有記帳的日子亮起）、「立即記帳」按鈕 |
 
 ## 連續記帳的規則
@@ -29,7 +29,7 @@ SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 15 以上，只支援
 
 ## 資料模型
 
-`Expense`：amount、category、mood、note、date、photoData（SwiftData）
+`Expense`：amount、category、note、date、photoData（SwiftData）
 
 ## 檔案結構
 
@@ -39,8 +39,8 @@ LittleLedger.swiftpm
 ├── ContentView.swift      TabView、首次啟動載入範例資料
 ├── Models.swift           Expense、分類、心情、Streak 計算
 ├── SampleData.swift       範例資料
-├── FeedView.swift         動態牆
-├── ExpenseCard.swift      單則貼文卡片
+├── FeedView.swift         動態牆（一天一框、左滑刪除）
+├── ExpenseRow.swift       一天框框裡的單筆消費
 ├── AddExpenseView.swift   新增記帳（分類格 + 計算機鍵盤）
 ├── StatsView.swift        統計圖表
 └── StreakView.swift       連續記帳月曆

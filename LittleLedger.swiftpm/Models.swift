@@ -42,52 +42,23 @@ enum ExpenseCategory: String, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - 心情
-
-enum Mood: String, CaseIterable, Identifiable {
-    case happy, ok, sad, angry
-
-    var id: String { rawValue }
-
-    var emoji: String {
-        switch self {
-        case .happy: "😎"
-        case .ok: "🙂"
-        case .sad: "😭"
-        case .angry: "😤"
-        }
-    }
-
-    var label: String {
-        switch self {
-        case .happy: "划算"
-        case .ok: "普通"
-        case .sad: "心痛"
-        case .angry: "衝動"
-        }
-    }
-}
-
 // MARK: - 資料模型
 
 @Model
 final class Expense {
     var amount: Double
     var categoryRaw: String
-    var moodRaw: String
     var note: String
     var date: Date
     @Attribute(.externalStorage) var photoData: Data?
 
     init(amount: Double,
          category: ExpenseCategory,
-         mood: Mood,
          note: String,
          date: Date = .now,
          photoData: Data? = nil) {
         self.amount = amount
         self.categoryRaw = category.rawValue
-        self.moodRaw = mood.rawValue
         self.note = note
         self.date = date
         self.photoData = photoData
@@ -95,10 +66,6 @@ final class Expense {
 
     var category: ExpenseCategory {
         ExpenseCategory(rawValue: categoryRaw) ?? .other
-    }
-
-    var mood: Mood {
-        Mood(rawValue: moodRaw) ?? .ok
     }
 }
 
