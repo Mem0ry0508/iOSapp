@@ -32,6 +32,7 @@ struct StatsView: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @State private var range: StatsRange = .week
     @State private var offset = 0
+    @State private var showCalendar = false
 
     // MARK: 計算
 
@@ -79,6 +80,28 @@ struct StatsView: View {
 
     var body: some View {
         NavigationStack {
+            Group {
+                if showCalendar {
+                    StatsCalendarView(expenses: expenses)
+                } else {
+                    chartsPage
+                }
+            }
+            .navigationTitle(showCalendar ? "行事曆" : "統計")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showCalendar.toggle()
+                    } label: {
+                        Image(systemName: showCalendar ? "chart.pie" : "calendar")
+                    }
+                    .accessibilityLabel(showCalendar ? "切換為圖表" : "切換為行事曆")
+                }
+            }
+        }
+    }
+
+    private var chartsPage: some View {
             ScrollView {
                 VStack(spacing: 16) {
                     Picker("範圍", selection: $range) {
@@ -125,8 +148,6 @@ struct StatsView: View {
                 .padding(16)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("統計")
-        }
     }
 
     private var donutCard: some View {

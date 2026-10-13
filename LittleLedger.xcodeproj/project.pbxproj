@@ -93,8 +93,7 @@
 				Base,
 			);
 			mainGroup = A10000000000000000000004;
-			minimizedProjectReferenceProperties = (
-			);
+			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000005 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
