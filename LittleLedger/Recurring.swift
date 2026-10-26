@@ -20,7 +20,8 @@ enum RecurrenceFrequency: String, CaseIterable, Identifiable {
 final class RecurringItem {
     var name: String
     var amount: Double
-    var categoryRaw: String
+    var categoryRaw: String     // 內建分類 rawValue，或 "c:" + 自訂分類 uid
+    var currency: String = "TWD"
     var frequencyRaw: String
     var weekday: Int        // 每週用：1 = 週日 … 7 = 週六
     var dayOfMonth: Int     // 每月用：1…31（沒有那天的月份記在月底）
@@ -32,7 +33,8 @@ final class RecurringItem {
 
     init(name: String,
          amount: Double,
-         category: ExpenseCategory,
+         categoryID: String,
+         currency: String = "TWD",
          frequency: RecurrenceFrequency,
          weekday: Int,
          dayOfMonth: Int,
@@ -40,7 +42,8 @@ final class RecurringItem {
          startDate: Date) {
         self.name = name
         self.amount = amount
-        self.categoryRaw = category.rawValue
+        self.categoryRaw = categoryID
+        self.currency = currency
         self.frequencyRaw = frequency.rawValue
         self.weekday = weekday
         self.dayOfMonth = dayOfMonth
@@ -54,7 +57,9 @@ final class RecurringItem {
                                             dayOfMonth: dayOfMonth)
     }
 
-    var category: ExpenseCategory { ExpenseCategory.stored(categoryRaw) }
+    func category(_ customs: [CustomCategory]) -> CategoryInfo {
+        categoryInfo(for: categoryRaw, customs: customs)
+    }
 
     var frequency: RecurrenceFrequency {
         RecurrenceFrequency(rawValue: frequencyRaw) ?? .monthly
@@ -123,6 +128,7 @@ enum Recurring {
         guard let items = try? context.fetch(FetchDescriptor<RecurringItem>()) else { return }
         let cal = Calendar.current
         let today = Date().startOfDay
+        let customs = (try? context.fetch(FetchDescriptor<CustomCategory>())) ?? []
 
         for item in items where item.isActive {
             var safety = 0
@@ -132,10 +138,13 @@ enum Recurring {
                 var when = cal.date(byAdding: .hour, value: 12, to: item.nextDate) ?? item.nextDate
                 if when > Date() { when = Date() }
 
-                context.insert(Expense(amount: item.amount,
-                                       category: item.category,
-                                       note: item.name,
-                                       date: when))
+                let record = Expense(amount: item.amount,
+                                     category: .otherExpense,
+                                     note: item.name,
+                                     date: when,
+                                     currency: item.currency)
+                record.assign(item.category(customs), customs: customs)
+                context.insert(record)
                 item.generated += 1
                 item.nextDate = next(after: item.nextDate,
                                      frequency: item.frequency,

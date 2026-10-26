@@ -75,7 +75,9 @@ struct AddExpenseView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var expression = ""
-    @State private var category: ExpenseCategory = .lunch
+    @State private var category: CategoryInfo = ExpenseCategory.lunch.info
+    @State private var currency = "TWD"
+    @Query(sort: \CustomCategory.sortIndex) private var customs: [CustomCategory]
     @State private var isIncome = false
     @Query private var allRecords: [Expense]
     @AppStorage("smartSort") private var smartSort = false
@@ -109,8 +111,8 @@ struct AddExpenseView: View {
         return expression
     }
 
-    private var categoryList: [ExpenseCategory] {
-        sortedCategories(isIncome ? ExpenseCategory.incomeCases : ExpenseCategory.expenseCases,
+    private var categoryList: [CategoryInfo] {
+        sortedCategories(allCategoryInfos(isIncome: isIncome, customs: customs),
                          records: allRecords,
                          smart: smartSort)
     }
@@ -164,7 +166,7 @@ struct AddExpenseView: View {
                 }
             }
             .onChange(of: isIncome) { _, income in
-                category = income ? .salary : .lunch
+                category = income ? ExpenseCategory.salary.info : ExpenseCategory.lunch.info
             }
             .onChange(of: pickedItem) { _, item in
                 guard let item else { return }
@@ -175,7 +177,7 @@ struct AddExpenseView: View {
         }
     }
 
-    private func categoryButton(_ item: ExpenseCategory) -> some View {
+    private func categoryButton(_ item: CategoryInfo) -> some View {
         Button {
             category = item
         } label: {
@@ -230,14 +232,23 @@ struct AddExpenseView: View {
                     .font(.title3)
                     .frame(width: 30)
 
-                Text("TWD")
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Color(.systemGray5))
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                Menu {
+                    ForEach(Currency.all) { item in
+                        Button("\(item.code) \(item.name)") {
+                            currency = item.code
+                        }
+                    }
+                } label: {
+                    Text(currency)
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Color(.systemGray5))
+                        .foregroundStyle(.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
 
-                Text("$" + (expression.isEmpty ? "0" : expression))
+                Text(Currency.find(currency).symbol + (expression.isEmpty ? "0" : expression))
                     .font(.system(size: 28, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -487,10 +498,12 @@ struct AddExpenseView: View {
             : (Calendar.current.date(byAdding: .hour, value: 12, to: date.startOfDay) ?? date)
 
         let expense = Expense(amount: amount,
-                              category: category,
+                              category: .otherExpense,
                               note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                               date: saveDate,
-                              photoData: photoData)
+                              photoData: photoData,
+                              currency: currency)
+        expense.assign(category, customs: customs)
         context.insert(expense)
         try? context.save()
         UINotificationFeedbackGenerator().notificationOccurred(.success)

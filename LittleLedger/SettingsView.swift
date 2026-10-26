@@ -29,6 +29,8 @@ enum Reminder {
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @AppStorage("weekStartsMonday") private var mondayFirst = true
+    @AppStorage("monthStartDay") private var monthStartDay = 1
+    @AppStorage("mainCurrency") private var mainCurrency = "TWD"
     @AppStorage("reminderOn") private var reminderOn = false
     @AppStorage("reminderMinutes") private var reminderMinutes = 21 * 60
     @AppStorage("appLock") private var appLock = false
@@ -50,6 +52,12 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("記帳設定") {
+                Picker("每月起始日", selection: $monthStartDay) {
+                    ForEach(1...28, id: \.self) { day in
+                        Text("\(day) 日").tag(day)
+                    }
+                }
+
                 Picker("每週起始日", selection: $mondayFirst) {
                     Text("週一").tag(true)
                     Text("週日").tag(false)
@@ -60,7 +68,15 @@ struct SettingsView: View {
                     DatePicker("提醒時間", selection: reminderTime, displayedComponents: .hourAndMinute)
                 }
 
-                LabeledContent("主要顯示貨幣", value: "TWD 新台幣 $")
+                Picker("主要顯示貨幣", selection: $mainCurrency) {
+                    ForEach(Currency.all) { item in
+                        Text("\(item.code) \(item.name) \(item.symbol)").tag(item.code)
+                    }
+                }
+
+                NavigationLink("匯率設定") {
+                    RatesView()
+                }
             }
 
             Section {
@@ -127,5 +143,57 @@ struct MoreView: View {
         }
         .navigationTitle("更多")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// 匯率設定：1 單位外幣 = 多少新台幣（離線使用，需要時自己更新）
+struct RatesView: View {
+    @State private var texts: [String: String] = [:]
+
+    private var foreign: [Currency] {
+        Currency.all.filter { $0.code != "TWD" }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(foreign) { item in
+                    HStack {
+                        Text("1 \(item.code) =")
+                        TextField("匯率", text: binding(for: item))
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                        Text("TWD")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } footer: {
+                Text("統計時，外幣紀錄會用這裡的匯率換成新台幣再加總。App 不會自動更新匯率。")
+            }
+
+            Section {
+                Button("全部還原成預設匯率", role: .destructive) {
+                    UserDefaults.standard.removeObject(forKey: "currencyRates")
+                    texts = [:]
+                }
+            }
+        }
+        .navigationTitle("匯率設定")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func binding(for item: Currency) -> Binding<String> {
+        Binding(
+            get: {
+                texts[item.code] ?? Currency.rate(for: item.code).formatted(.number.precision(.fractionLength(0...4)))
+            },
+            set: { newValue in
+                texts[item.code] = newValue
+                guard let value = Double(newValue), value > 0 else { return }
+                var rates = Currency.customRates
+                rates[item.code] = value
+                UserDefaults.standard.set(rates, forKey: "currencyRates")
+            }
+        )
     }
 }

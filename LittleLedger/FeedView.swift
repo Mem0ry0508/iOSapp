@@ -17,13 +17,15 @@ struct FeedView: View {
     @State private var showAdd = false
     @State private var showCalendar = false
     @State private var showPicker = false
-    @State private var month = Date().startOfMonth
+    @State private var month = Period.current
+    @AppStorage("monthStartDay") private var startDay = 1
     @State private var showAll = false
 
     /// 目前選到的月份（或全部）內的紀錄
     private var periodItems: [Expense] {
         if showAll { return expenses }
-        return expenses.filter { Calendar.current.isDate($0.date, equalTo: month, toGranularity: .month) }
+        let end = Period.end(of: month)
+        return expenses.filter { $0.date >= month && $0.date < end }
     }
 
     private var groups: [DayGroup] {
@@ -34,7 +36,7 @@ struct FeedView: View {
 
     private var headerTitle: String {
         if showAll && !showCalendar { return "全部" }
-        return month.formatted(.dateTime.year().month())
+        return Period.label(month)
     }
 
     var body: some View {
@@ -104,6 +106,9 @@ struct FeedView: View {
                 .padding(.trailing, 20)
                 .padding(.bottom, 20)
                 .accessibilityLabel("新增一筆")
+            }
+            .onChange(of: startDay) { _, _ in
+                month = Period.current
             }
             .sheet(isPresented: $showAdd) {
                 AddExpenseView()
@@ -274,9 +279,9 @@ struct MonthPickerSheet: View {
     }
 
     private func monthButton(_ m: Int) -> some View {
-        let date = cal.date(from: DateComponents(year: year, month: m)) ?? .now
-        let isFuture = date > Date().startOfMonth
-        let isSelected = !showAll && cal.isDate(date, equalTo: month, toGranularity: .month)
+        let date = Period.start(year: year, month: m)
+        let isFuture = date > Date()
+        let isSelected = !showAll && abs(date.timeIntervalSince(month)) < 1
 
         return Button {
             month = date

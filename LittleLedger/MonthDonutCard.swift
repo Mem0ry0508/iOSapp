@@ -5,13 +5,14 @@ import Charts
 struct MonthDonutCard: View {
     let items: [Expense]
     let isAll: Bool
+    @AppStorage("hideBalance") private var hideBalance = false
 
     private var spent: Double { items.expenseTotal }
     private var earned: Double { items.incomeTotal }
 
     private var categoryTotals: [CategoryTotal] {
         Dictionary(grouping: items.filter { !$0.isIncome }, by: { $0.category })
-            .map { CategoryTotal(category: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
+            .map { CategoryTotal(category: $0.key, total: $0.value.reduce(0) { $0 + $1.baseAmount }) }
             .sorted { $0.total > $1.total }
     }
 
@@ -56,10 +57,20 @@ struct MonthDonutCard: View {
                 }
 
                 VStack(spacing: 2) {
-                    Text(isAll ? "結餘" : "月結餘")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(money(earned - spent))
+                    HStack(spacing: 6) {
+                        Text(isAll ? "結餘" : "月結餘")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Button {
+                            hideBalance.toggle()
+                        } label: {
+                            Image(systemName: hideBalance ? "eye.slash" : "eye")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                    Text(hideBalance ? "••••" : money(earned - spent))
                         .font(.title2.weight(.bold))
                         .monospacedDigit()
                 }

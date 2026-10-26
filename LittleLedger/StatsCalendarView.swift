@@ -24,13 +24,15 @@ struct StatsCalendarView: View {
         return (weekday - (mondayFirst ? 2 : 1) + 7) % 7
     }
 
+    /// 這個區間有幾天（起始日不是 1 號時，不一定等於日曆上的月份）
     private var daysInMonth: Int {
-        Calendar.current.range(of: .day, in: .month, for: month)?.count ?? 30
+        Calendar.current.dateComponents([.day], from: month, to: Period.end(of: month)).day ?? 30
     }
 
     private var daysWithRecord: Set<Date> {
-        Set(expenses
-            .filter { Calendar.current.isDate($0.date, equalTo: month, toGranularity: .month) }
+        let end = Period.end(of: month)
+        return Set(expenses
+            .filter { $0.date >= month && $0.date < end }
             .map { $0.date.startOfDay })
     }
 
@@ -41,7 +43,7 @@ struct StatsCalendarView: View {
     }
 
     private var isCurrentMonth: Bool {
-        Calendar.current.isDate(month, equalTo: .now, toGranularity: .month)
+        abs(month.timeIntervalSince(Period.current)) < 1
     }
 
     // MARK: 畫面
@@ -85,16 +87,16 @@ struct StatsCalendarView: View {
         .contentMargins(.bottom, 90, for: .scrollContent)
         .onChange(of: month) { _, newMonth in
             // 換月份後，選到今天（如果在這個月）或該月 1 號
-            if Calendar.current.isDate(newMonth, equalTo: .now, toGranularity: .month) {
+            if abs(newMonth.timeIntervalSince(Period.current)) < 1 {
                 selected = Date().startOfDay
             } else {
-                selected = newMonth.startOfMonth
+                selected = newMonth
             }
         }
         .onAppear {
             // 從別的月份切進來時，讓選到的日子落在目前月份內
-            if !Calendar.current.isDate(selected, equalTo: month, toGranularity: .month) {
-                selected = isCurrentMonth ? Date().startOfDay : month.startOfMonth
+            if selected < month || selected >= Period.end(of: month) {
+                selected = isCurrentMonth ? Date().startOfDay : month
             }
         }
     }
@@ -111,7 +113,7 @@ struct StatsCalendarView: View {
 
                 Spacer()
 
-                Text(month.formatted(.dateTime.year().month(.wide)))
+                Text(Period.label(month))
                     .font(.headline)
 
                 Spacer()
@@ -147,7 +149,7 @@ struct StatsCalendarView: View {
 
             if !isCurrentMonth || !Calendar.current.isDateInToday(selected) {
                 Button("回到今日") {
-                    month = Date().startOfMonth
+                    month = Period.current
                     selected = Date().startOfDay
                 }
                 .font(.footnote.weight(.semibold))
@@ -161,7 +163,7 @@ struct StatsCalendarView: View {
 
     private func dayCell(day: Int) -> some View {
         let cal = Calendar.current
-        let date = (cal.date(byAdding: .day, value: day - 1, to: month.startOfMonth) ?? month).startOfDay
+        let date = (cal.date(byAdding: .day, value: day - 1, to: month) ?? month).startOfDay
         let isSelected = cal.isDate(date, inSameDayAs: selected)
         let isToday = cal.isDateInToday(date)
         let hasRecord = daysWithRecord.contains(date)
@@ -177,7 +179,7 @@ struct StatsCalendarView: View {
                     } else if isToday {
                         Circle().stroke(accent, lineWidth: 1.5)
                     }
-                    Text("\(day)")
+                    Text("\(cal.component(.day, from: date))")
                         .font(.system(size: 16, weight: (isSelected || isToday) ? .semibold : .regular))
                         .foregroundStyle(isSelected ? Color.white : (isFuture ? Color(.systemGray4) : Color.primary))
                 }
@@ -230,9 +232,7 @@ struct StatsCalendarView: View {
     }
 
     private func changeMonth(_ delta: Int) {
-        if let next = Calendar.current.date(byAdding: .month, value: delta, to: month.startOfMonth) {
-            month = next.startOfMonth
-        }
+        month = Period.shift(month, months: delta)
     }
 
     private func delete(_ expense: Expense) {

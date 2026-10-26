@@ -4,19 +4,21 @@ import SwiftData
 struct RecurringListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \RecurringItem.startDate, order: .reverse) private var items: [RecurringItem]
+    @Query(sort: \CustomCategory.sortIndex) private var customs: [CustomCategory]
     @State private var showAdd = false
 
     var body: some View {
         List {
             ForEach(items) { item in
+                let info = item.category(customs)
                 HStack(spacing: 12) {
                     ZStack {
                         Circle()
-                            .fill(item.category.color.opacity(0.18))
+                            .fill(info.color.opacity(0.18))
                             .frame(width: 38, height: 38)
-                        Image(systemName: item.category.icon)
+                        Image(systemName: info.icon)
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(item.category.color)
+                            .foregroundStyle(info.color)
                     }
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -34,10 +36,10 @@ struct RecurringListView: View {
 
                     Spacer()
 
-                    Text((item.category.isIncome ? "+" : "-") + money(item.amount))
+                    Text((info.isIncome ? "+" : "-") + moneyIn(item.amount, code: item.currency))
                         .font(.headline)
                         .monospacedDigit()
-                        .foregroundStyle(item.category.isIncome ? Color.green : Color.primary)
+                        .foregroundStyle(info.isIncome ? Color.green : Color.primary)
                 }
                 .opacity(item.isActive ? 1 : 0.5)
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -81,7 +83,9 @@ struct RecurringEditSheet: View {
     @State private var name = ""
     @State private var amountText = ""
     @State private var isIncome = false
-    @State private var category: ExpenseCategory = .rent
+    @State private var category: CategoryInfo = ExpenseCategory.rent.info
+    @State private var currency = "TWD"
+    @Query(sort: \CustomCategory.sortIndex) private var customs: [CustomCategory]
     @State private var frequency: RecurrenceFrequency = .monthly
     @State private var weekday = 2
     @State private var dayOfMonth = 1
@@ -97,8 +101,16 @@ struct RecurringEditSheet: View {
             Form {
                 Section {
                     TextField("名稱（例如：房租）", text: $name)
-                    TextField("金額", text: $amountText)
-                        .keyboardType(.decimalPad)
+                    HStack {
+                        TextField("金額", text: $amountText)
+                            .keyboardType(.decimalPad)
+                        Picker("幣別", selection: $currency) {
+                            ForEach(Currency.all) { item in
+                                Text(item.code).tag(item.code)
+                            }
+                        }
+                        .labelsHidden()
+                    }
                 }
 
                 Section("收支分類") {
@@ -109,7 +121,7 @@ struct RecurringEditSheet: View {
                     .pickerStyle(.segmented)
 
                     Picker("分類", selection: $category) {
-                        ForEach(isIncome ? ExpenseCategory.incomeCases : ExpenseCategory.expenseCases) { item in
+                        ForEach(allCategoryInfos(isIncome: isIncome, customs: customs)) { item in
                             Label(item.title, systemImage: item.icon).tag(item)
                         }
                     }
@@ -161,7 +173,7 @@ struct RecurringEditSheet: View {
                 }
             }
             .onChange(of: isIncome) { _, income in
-                category = income ? .salary : .rent
+                category = income ? ExpenseCategory.salary.info : ExpenseCategory.rent.info
             }
         }
     }
@@ -175,7 +187,8 @@ struct RecurringEditSheet: View {
 
         let item = RecurringItem(name: title.isEmpty ? category.title : title,
                                  amount: amount,
-                                 category: category,
+                                 categoryID: category.id,
+                                 currency: currency,
                                  frequency: frequency,
                                  weekday: weekday,
                                  dayOfMonth: dayOfMonth,

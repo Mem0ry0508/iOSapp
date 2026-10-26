@@ -39,7 +39,7 @@ struct ExpenseRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
 
-            Text((expense.isIncome ? "+" : "-") + money(expense.amount))
+            Text((expense.isIncome ? "+" : "-") + moneyIn(expense.amount, code: expense.currency))
                 .font(.headline)
                 .monospacedDigit()
                 .foregroundStyle(expense.isIncome ? Color.green : Color.primary)

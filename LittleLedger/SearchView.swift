@@ -3,7 +3,7 @@ import SwiftData
 
 /// 篩選條件：分類、時間範圍、金額範圍
 struct SearchFilter {
-    var categories: Set<ExpenseCategory> = []
+    var categories: Set<CategoryInfo> = []
     var useStart = false
     var start = Date()
     var useEnd = false
@@ -23,8 +23,8 @@ struct SearchFilter {
            item.date >= endExclusive {
             return false
         }
-        if let low = Double(minAmount), item.amount < low { return false }
-        if let high = Double(maxAmount), item.amount > high { return false }
+        if let low = Double(minAmount), item.baseAmount < low { return false }
+        if let high = Double(maxAmount), item.baseAmount > high { return false }
         return true
     }
 }
@@ -125,9 +125,9 @@ struct SearchFilterSheet: View {
                 }
 
                 Section("金額範圍") {
-                    TextField("最低金額", text: $filter.minAmount)
+                    TextField("最低金額（新台幣）", text: $filter.minAmount)
                         .keyboardType(.decimalPad)
-                    TextField("最高金額", text: $filter.maxAmount)
+                    TextField("最高金額（新台幣）", text: $filter.maxAmount)
                         .keyboardType(.decimalPad)
                 }
             }
@@ -149,17 +149,18 @@ struct SearchFilterSheet: View {
 
 /// 多選分類（沒選任何一個 = 所有分類）
 struct CategoryPickList: View {
-    @Binding var selection: Set<ExpenseCategory>
+    @Binding var selection: Set<CategoryInfo>
+    @Query(sort: \CustomCategory.sortIndex) private var customs: [CustomCategory]
 
     var body: some View {
         List {
             Section("支出") {
-                ForEach(ExpenseCategory.expenseCases) { item in
+                ForEach(allCategoryInfos(isIncome: false, customs: customs)) { item in
                     row(item)
                 }
             }
             Section("收入") {
-                ForEach(ExpenseCategory.incomeCases) { item in
+                ForEach(allCategoryInfos(isIncome: true, customs: customs)) { item in
                     row(item)
                 }
             }
@@ -173,7 +174,7 @@ struct CategoryPickList: View {
         }
     }
 
-    private func row(_ item: ExpenseCategory) -> some View {
+    private func row(_ item: CategoryInfo) -> some View {
         Button {
             if selection.contains(item) {
                 selection.remove(item)

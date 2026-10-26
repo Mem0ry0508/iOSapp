@@ -14,23 +14,15 @@ enum StatsRange: String, CaseIterable, Identifiable {
     case month = "月"
     case halfYear = "半年"
     case year = "年"
+    case custom = "自訂"
 
     var id: String { rawValue }
-
-    /// 長條圖每根代表一天（月）或一個月（半年、年）
-    var barUnit: Calendar.Component {
-        self == .month ? .day : .month
-    }
-
-    var barTitle: String {
-        self == .month ? "每日" : "每月"
-    }
 }
 
 struct CategoryTotal: Identifiable {
-    let category: ExpenseCategory
+    let category: CategoryInfo
     let total: Double
-    var id: String { category.rawValue }
+    var id: String { category.id }
 }
 
 struct BarTotal: Identifiable {
@@ -41,64 +33,118 @@ struct BarTotal: Identifiable {
 
 struct StatsView: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
+    @AppStorage("monthStartDay") private var startDay = 1
     @State private var kind: StatsKind = .expense
     @State private var range: StatsRange = .month
     @State private var offset = 0
+    @State private var customStart = Calendar.current.date(byAdding: .day, value: -29, to: Date().startOfDay) ?? Date()
+    @State private var customEnd = Date().startOfDay
 
-    // MARK: 計算
+    // MARK: 區間計算
 
     /// 目前要看的區間 [start, end)
     private var interval: (start: Date, end: Date) {
         let cal = Calendar.current
         switch range {
         case .month:
-            let start = (cal.date(byAdding: .month, value: offset, to: .now) ?? .now).startOfMonth
-            return (start, cal.date(byAdding: .month, value: 1, to: start) ?? start)
+            let start = Period.shift(Period.current, months: offset)
+            return (start, Period.end(of: start))
         case .halfYear:
             // 近 6 個月：以「目前月份」為最後一個月，每按一次移動一個月
-            let last = (cal.date(byAdding: .month, value: offset, to: .now) ?? .now).startOfMonth
-            let end = cal.date(byAdding: .month, value: 1, to: last) ?? last
-            return (cal.date(byAdding: .month, value: -6, to: end) ?? last, end)
+            let last = Period.shift(Period.current, months: offset)
+            return (Period.shift(last, months: -5), Period.end(of: last))
         case .year:
-            let shifted = cal.date(byAdding: .year, value: offset, to: .now) ?? .now
-            let start = cal.date(from: cal.dateComponents([.year], from: shifted)) ?? shifted
-            return (start, cal.date(byAdding: .year, value: 1, to: start) ?? start)
+            let year = cal.component(.year, from: .now) + offset
+            return (Period.start(year: year, month: 1), Period.start(year: year + 1, month: 1))
+        case .custom:
+            let start = min(customStart, customEnd).startOfDay
+            let last = max(customStart, customEnd).startOfDay
+            return (start, cal.date(byAdding: .day, value: 1, to: last) ?? last)
+        }
+    }
+
+    /// 比較用的「上一段」區間（長度相同、緊接在前面）
+    private var previousInterval: (start: Date, end: Date) {
+        let cal = Calendar.current
+        let span = interval
+        switch range {
+        case .month:
+            return (Period.shift(span.start, months: -1), span.start)
+        case .halfYear:
+            return (Period.shift(span.start, months: -6), span.start)
+        case .year:
+            let year = cal.component(.year, from: .now) + offset - 1
+            return (Period.start(year: year, month: 1), span.start)
+        case .custom:
+            let days = cal.dateComponents([.day], from: span.start, to: span.end).day ?? 1
+            return (cal.date(byAdding: .day, value: -days, to: span.start) ?? span.start, span.start)
+        }
+    }
+
+    /// 長條圖每根代表一天或一個月
+    private var barUnit: Calendar.Component {
+        switch range {
+        case .month: return .day
+        case .halfYear, .year: return .month
+        case .custom:
+            let span = interval
+            let days = Calendar.current.dateComponents([.day], from: span.start, to: span.end).day ?? 0
+            return days <= 62 ? .day : .month
+        }
+    }
+
+    private var barTitle: String {
+        barUnit == .day ? "每日" : "每月"
+    }
+
+    private func items(in span: (start: Date, end: Date)) -> [Expense] {
+        expenses.filter { $0.date >= span.start && $0.date < span.end }
+    }
+
+    private func filterByKind(_ list: [Expense]) -> [Expense] {
+        switch kind {
+        case .expense: return list.filter { !$0.isIncome }
+        case .income: return list.filter { $0.isIncome }
+        case .balance: return list
         }
     }
 
     /// 這個區間內的全部紀錄（收入 + 支出）
-    private var periodItems: [Expense] {
-        let span = interval
-        return expenses.filter { $0.date >= span.start && $0.date < span.end }
-    }
+    private var periodItems: [Expense] { items(in: interval) }
 
     /// 依「支出／收入／結餘」挑出要畫的紀錄
-    private var kindItems: [Expense] {
-        switch kind {
-        case .expense: return periodItems.filter { !$0.isIncome }
-        case .income: return periodItems.filter { $0.isIncome }
-        case .balance: return periodItems
-        }
-    }
+    private var kindItems: [Expense] { filterByKind(periodItems) }
 
     private var total: Double {
-        kindItems.reduce(0) { $0 + $1.amount }
+        kindItems.reduce(0) { $0 + $1.baseAmount }
     }
 
-    private var categoryTotals: [CategoryTotal] {
-        Dictionary(grouping: kindItems, by: { $0.category })
-            .map { CategoryTotal(category: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
+    private func totals(of list: [Expense]) -> [CategoryTotal] {
+        Dictionary(grouping: list, by: { $0.category })
+            .map { CategoryTotal(category: $0.key, total: $0.value.reduce(0) { $0 + $1.baseAmount }) }
             .sorted { $0.total > $1.total }
     }
 
+    private var categoryTotals: [CategoryTotal] { totals(of: kindItems) }
+
+    /// 上一段每個分類花了多少（用來顯示增減）
+    private var previousTotals: [String: Double] {
+        var result: [String: Double] = [:]
+        for entry in totals(of: filterByKind(items(in: previousInterval))) {
+            result[entry.id] = entry.total
+        }
+        return result
+    }
+
     private var barTotals: [BarTotal] {
-        Dictionary(grouping: kindItems, by: { range == .month ? $0.date.startOfDay : $0.date.startOfMonth })
+        let unit = barUnit
+        return Dictionary(grouping: kindItems, by: { unit == .day ? $0.date.startOfDay : Period.start(containing: $0.date) })
             .map { entry in
                 let value: Double
                 if kind == .balance {
                     value = entry.value.incomeTotal - entry.value.expenseTotal
                 } else {
-                    value = entry.value.reduce(0) { $0 + $1.amount }
+                    value = entry.value.reduce(0) { $0 + $1.baseAmount }
                 }
                 return BarTotal(date: entry.key, total: value)
             }
@@ -106,16 +152,28 @@ struct StatsView: View {
     }
 
     private var periodTitle: String {
-        let cal = Calendar.current
         let span = interval
         switch range {
         case .month:
-            return span.start.formatted(.dateTime.year().month())
+            return Period.label(span.start)
         case .halfYear:
-            let last = cal.date(byAdding: .month, value: -1, to: span.end) ?? span.end
-            return span.start.formatted(.dateTime.year().month()) + " – " + last.formatted(.dateTime.year().month())
+            let last = Period.shift(span.end, months: -1)
+            return Period.label(span.start) + " – " + Period.label(last)
         case .year:
             return span.start.formatted(.dateTime.year())
+        case .custom:
+            return span.start.formatted(.dateTime.month().day()) + " – "
+                + (Calendar.current.date(byAdding: .day, value: -1, to: span.end) ?? span.end)
+                    .formatted(.dateTime.month().day())
+        }
+    }
+
+    private var comparisonName: String {
+        switch range {
+        case .month: return "上個月"
+        case .halfYear: return "前半年"
+        case .year: return "去年"
+        case .custom: return "前一段"
         }
     }
 
@@ -140,24 +198,35 @@ struct StatsView: View {
                     .pickerStyle(.segmented)
                     .onChange(of: range) { _, _ in offset = 0 }
 
-                    HStack {
-                        Button {
-                            offset -= 1
-                        } label: {
-                            Image(systemName: "chevron.left")
+                    if range == .custom {
+                        HStack {
+                            DatePicker("開始", selection: $customStart, in: ...Date(), displayedComponents: .date)
+                                .labelsHidden()
+                            Text("至")
+                                .foregroundStyle(.secondary)
+                            DatePicker("結束", selection: $customEnd, in: ...Date(), displayedComponents: .date)
+                                .labelsHidden()
                         }
-                        Spacer()
-                        Text(periodTitle)
-                            .font(.headline)
-                        Spacer()
-                        Button {
-                            offset += 1
-                        } label: {
-                            Image(systemName: "chevron.right")
+                    } else {
+                        HStack {
+                            Button {
+                                offset -= 1
+                            } label: {
+                                Image(systemName: "chevron.left")
+                            }
+                            Spacer()
+                            Text(periodTitle)
+                                .font(.headline)
+                            Spacer()
+                            Button {
+                                offset += 1
+                            } label: {
+                                Image(systemName: "chevron.right")
+                            }
+                            .disabled(offset >= 0)
                         }
-                        .disabled(offset >= 0)
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.horizontal, 4)
 
                     if kindItems.isEmpty {
                         VStack(spacing: 8) {
@@ -243,12 +312,12 @@ struct StatsView: View {
 
     private var barCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(range.barTitle + (kind == .balance ? "結餘" : (kind == .income ? "收入" : "支出")))
+            Text(barTitle + (kind == .balance ? "結餘" : (kind == .income ? "收入" : "支出")))
                 .font(.headline)
 
             if kind == .balance {
                 Chart(barTotals) { item in
-                    BarMark(x: .value("日期", item.date, unit: range.barUnit),
+                    BarMark(x: .value("日期", item.date, unit: barUnit),
                             y: .value("金額", item.total))
                         .foregroundStyle(item.total >= 0 ? Color.green : Color.red)
                         .cornerRadius(3)
@@ -256,7 +325,7 @@ struct StatsView: View {
                 .frame(height: 170)
             } else {
                 Chart(barTotals) { item in
-                    BarMark(x: .value("日期", item.date, unit: range.barUnit),
+                    BarMark(x: .value("日期", item.date, unit: barUnit),
                             y: .value("金額", item.total))
                         .foregroundStyle(kind == .income ? Color.blue.gradient : Color.orange.gradient)
                         .cornerRadius(3)
@@ -269,11 +338,19 @@ struct StatsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    /// 各分類的金額與佔比，點進去看該分類在這段期間的每一筆
+    /// 各分類的金額與佔比，右邊顯示跟上一段比增減，點進去看該分類在這段期間的每一筆
     private var detailCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(kind == .income ? "收入明細" : "支出明細")
-                .font(.headline)
+        let previous = previousTotals
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(kind == .income ? "收入明細" : "支出明細")
+                    .font(.headline)
+                Spacer()
+                Text("與" + comparisonName + "比較")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             ForEach(categoryTotals) { item in
                 NavigationLink {
@@ -283,15 +360,24 @@ struct StatsView: View {
                         Image(systemName: item.category.icon)
                             .foregroundStyle(item.category.color)
                             .frame(width: 24)
-                        Text(item.category.title)
-                            .font(.subheadline)
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.category.title)
+                                .font(.subheadline)
+                            Text(String(format: "%.1f%%", total > 0 ? item.total / total * 100 : 0))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+
                         Spacer()
-                        Text(String(format: "%.1f%%", total > 0 ? item.total / total * 100 : 0))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(money(item.total))
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
+
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(money(item.total))
+                                .font(.subheadline.weight(.semibold))
+                                .monospacedDigit()
+                            changeLabel(now: item.total, before: previous[item.id] ?? 0)
+                        }
+
                         Image(systemName: "chevron.right")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(.tertiary)
@@ -307,7 +393,24 @@ struct StatsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private func periodFilter(for category: ExpenseCategory) -> (Expense) -> Bool {
+    @ViewBuilder
+    private func changeLabel(now: Double, before: Double) -> some View {
+        let delta = now - before
+        if abs(delta) < 0.5 {
+            Text("持平")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        } else {
+            // 支出變多是壞事（紅），收入變多是好事（綠）
+            let good = (kind == .income) == (delta > 0)
+            Text((delta > 0 ? "↑ " : "↓ ") + money(abs(delta)))
+                .font(.caption2.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(good ? Color.green : Color.red)
+        }
+    }
+
+    private func periodFilter(for category: CategoryInfo) -> (Expense) -> Bool {
         let span = interval
         return { $0.category == category && $0.date >= span.start && $0.date < span.end }
     }
