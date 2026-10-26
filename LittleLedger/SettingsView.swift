@@ -131,6 +131,11 @@ struct MoreView: View {
                 Label("分類管理", systemImage: "square.grid.2x2")
             }
             NavigationLink {
+                BudgetView()
+            } label: {
+                Label("預算", systemImage: "target")
+            }
+            NavigationLink {
                 RecurringListView()
             } label: {
                 Label("規律記帳", systemImage: "repeat")

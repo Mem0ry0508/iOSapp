@@ -123,10 +123,23 @@ struct FeedView: View {
     private var feedList: some View {
         List {
             Section {
-                MonthDonutCard(items: periodItems, isAll: showAll)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                // 左右滑動：第一頁收支與分類圓餅圖，第二頁預算
+                TabView {
+                    MonthDonutCard(items: periodItems, isAll: showAll)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 34)
+                        .tag(0)
+
+                    BudgetCard(items: periodItems, isAll: showAll)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 34)
+                        .tag(1)
+                }
+                .tabViewStyle(.page(indexDisplayMode: .always))
+                .frame(height: 470)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
 
             if periodItems.isEmpty {

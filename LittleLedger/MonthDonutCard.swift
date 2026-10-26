@@ -78,7 +78,7 @@ struct MonthDonutCard: View {
 
             if !categoryTotals.isEmpty {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                    ForEach(categoryTotals) { item in
+                    ForEach(Array(categoryTotals.prefix(6))) { item in
                         HStack(spacing: 6) {
                             Circle().fill(item.category.color).frame(width: 8, height: 8)
                             Text(item.category.title)

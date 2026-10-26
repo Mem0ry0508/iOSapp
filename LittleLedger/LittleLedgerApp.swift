@@ -7,6 +7,6 @@ struct LittleLedgerApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: [Expense.self, RecurringItem.self, CustomCategory.self])
+        .modelContainer(for: [Expense.self, RecurringItem.self, CustomCategory.self, BudgetItem.self])
     }
 }
