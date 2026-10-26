@@ -75,7 +75,10 @@ struct AddExpenseView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var expression = ""
-    @State private var category: ExpenseCategory = .food
+    @State private var category: ExpenseCategory = .lunch
+    @State private var isIncome = false
+    @Query private var allRecords: [Expense]
+    @AppStorage("smartSort") private var smartSort = false
     @State private var note = ""
     @State private var date = Date()
     @State private var errorMessage: String?
@@ -106,6 +109,12 @@ struct AddExpenseView: View {
         return expression
     }
 
+    private var categoryList: [ExpenseCategory] {
+        sortedCategories(isIncome ? ExpenseCategory.incomeCases : ExpenseCategory.expenseCases,
+                         records: allRecords,
+                         smart: smartSort)
+    }
+
     private var isToday: Bool {
         Calendar.current.isDateInToday(date)
     }
@@ -128,7 +137,7 @@ struct AddExpenseView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 22) {
-                        ForEach(ExpenseCategory.allCases) { item in
+                        ForEach(categoryList) { item in
                             categoryButton(item)
                         }
                     }
@@ -145,6 +154,17 @@ struct AddExpenseView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
                 }
+                ToolbarItem(placement: .principal) {
+                    Picker("類型", selection: $isIncome) {
+                        Text("支出").tag(false)
+                        Text("收入").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 160)
+                }
+            }
+            .onChange(of: isIncome) { _, income in
+                category = income ? .salary : .lunch
             }
             .onChange(of: pickedItem) { _, item in
                 guard let item else { return }

@@ -2,6 +2,14 @@ import SwiftUI
 import SwiftData
 import Charts
 
+enum StatsKind: String, CaseIterable, Identifiable {
+    case expense = "支出"
+    case income = "收入"
+    case balance = "結餘"
+
+    var id: String { rawValue }
+}
+
 enum StatsRange: String, CaseIterable, Identifiable {
     case month = "月"
     case halfYear = "半年"
@@ -15,7 +23,7 @@ enum StatsRange: String, CaseIterable, Identifiable {
     }
 
     var barTitle: String {
-        self == .month ? "每日花費" : "每月花費"
+        self == .month ? "每日" : "每月"
     }
 }
 
@@ -31,14 +39,9 @@ struct BarTotal: Identifiable {
     var id: Date { date }
 }
 
-extension Date {
-    var startOfMonth: Date {
-        Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: self)) ?? self
-    }
-}
-
 struct StatsView: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
+    @State private var kind: StatsKind = .expense
     @State private var range: StatsRange = .month
     @State private var offset = 0
 
@@ -63,38 +66,56 @@ struct StatsView: View {
         }
     }
 
-    private var filtered: [Expense] {
-        let range = interval
-        return expenses.filter { $0.date >= range.start && $0.date < range.end }
+    /// 這個區間內的全部紀錄（收入 + 支出）
+    private var periodItems: [Expense] {
+        let span = interval
+        return expenses.filter { $0.date >= span.start && $0.date < span.end }
+    }
+
+    /// 依「支出／收入／結餘」挑出要畫的紀錄
+    private var kindItems: [Expense] {
+        switch kind {
+        case .expense: return periodItems.filter { !$0.isIncome }
+        case .income: return periodItems.filter { $0.isIncome }
+        case .balance: return periodItems
+        }
     }
 
     private var total: Double {
-        filtered.reduce(0) { $0 + $1.amount }
+        kindItems.reduce(0) { $0 + $1.amount }
     }
 
     private var categoryTotals: [CategoryTotal] {
-        Dictionary(grouping: filtered, by: { $0.category })
+        Dictionary(grouping: kindItems, by: { $0.category })
             .map { CategoryTotal(category: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
             .sorted { $0.total > $1.total }
     }
 
     private var barTotals: [BarTotal] {
-        Dictionary(grouping: filtered, by: { range == .month ? $0.date.startOfDay : $0.date.startOfMonth })
-            .map { BarTotal(date: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
+        Dictionary(grouping: kindItems, by: { range == .month ? $0.date.startOfDay : $0.date.startOfMonth })
+            .map { entry in
+                let value: Double
+                if kind == .balance {
+                    value = entry.value.incomeTotal - entry.value.expenseTotal
+                } else {
+                    value = entry.value.reduce(0) { $0 + $1.amount }
+                }
+                return BarTotal(date: entry.key, total: value)
+            }
             .sorted { $0.date < $1.date }
     }
 
     private var periodTitle: String {
         let cal = Calendar.current
-        let range = interval
-        switch self.range {
+        let span = interval
+        switch range {
         case .month:
-            return range.start.formatted(.dateTime.year().month())
+            return span.start.formatted(.dateTime.year().month())
         case .halfYear:
-            let last = cal.date(byAdding: .month, value: -1, to: range.end) ?? range.end
-            return range.start.formatted(.dateTime.year().month()) + " – " + last.formatted(.dateTime.year().month())
+            let last = cal.date(byAdding: .month, value: -1, to: span.end) ?? span.end
+            return span.start.formatted(.dateTime.year().month()) + " – " + last.formatted(.dateTime.year().month())
         case .year:
-            return range.start.formatted(.dateTime.year())
+            return span.start.formatted(.dateTime.year())
         }
     }
 
@@ -104,6 +125,13 @@ struct StatsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    Picker("類型", selection: $kind) {
+                        ForEach(StatsKind.allCases) { item in
+                            Text(item.rawValue).tag(item)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
                     Picker("範圍", selection: $range) {
                         ForEach(StatsRange.allCases) { item in
                             Text(item.rawValue).tag(item)
@@ -131,18 +159,22 @@ struct StatsView: View {
                     }
                     .padding(.horizontal, 4)
 
-                    if filtered.isEmpty {
+                    if kindItems.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "chart.pie")
                                 .font(.largeTitle)
                                 .foregroundStyle(.secondary)
-                            Text("這段期間沒有消費紀錄")
+                            Text("這段期間沒有\(kind == .income ? "收入" : (kind == .expense ? "支出" : ""))紀錄")
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.top, 60)
+                    } else if kind == .balance {
+                        balanceCard
+                        barCard
                     } else {
                         donutCard
                         barCard
+                        detailCard
                     }
                 }
                 .padding(16)
@@ -167,31 +199,12 @@ struct StatsView: View {
                 .frame(height: 210)
 
                 VStack(spacing: 2) {
-                    Text("總支出")
+                    Text(kind == .income ? "總收入" : "總支出")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(money(total))
                         .font(.title2.weight(.bold))
                         .monospacedDigit()
-                }
-            }
-
-            VStack(spacing: 8) {
-                ForEach(categoryTotals) { item in
-                    HStack {
-                        Image(systemName: item.category.icon)
-                            .foregroundStyle(item.category.color)
-                            .frame(width: 22)
-                        Text(item.category.title)
-                            .font(.subheadline)
-                        Spacer()
-                        Text(String(format: "%.0f%%", total > 0 ? item.total / total * 100 : 0))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(money(item.total))
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                    }
                 }
             }
         }
@@ -200,20 +213,102 @@ struct StatsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    private var barCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(range.barTitle).font(.headline)
+    private var balanceCard: some View {
+        let earned = periodItems.incomeTotal
+        let spent = periodItems.expenseTotal
+        let net = earned - spent
 
-            Chart(barTotals) { item in
-                BarMark(x: .value("日期", item.date, unit: range.barUnit),
-                        y: .value("金額", item.total))
-                    .foregroundStyle(Color.orange.gradient)
-                    .cornerRadius(3)
-            }
-            .frame(height: 170)
+        return HStack {
+            statItem("收入", earned, Color.blue)
+            statItem("支出", spent, Color.orange)
+            statItem("結餘", net, net >= 0 ? Color.green : Color.red)
         }
         .padding(16)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func statItem(_ title: String, _ value: Double, _ color: Color) -> some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(money(value))
+                .font(.headline)
+                .monospacedDigit()
+                .foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var barCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(range.barTitle + (kind == .balance ? "結餘" : (kind == .income ? "收入" : "支出")))
+                .font(.headline)
+
+            if kind == .balance {
+                Chart(barTotals) { item in
+                    BarMark(x: .value("日期", item.date, unit: range.barUnit),
+                            y: .value("金額", item.total))
+                        .foregroundStyle(item.total >= 0 ? Color.green : Color.red)
+                        .cornerRadius(3)
+                }
+                .frame(height: 170)
+            } else {
+                Chart(barTotals) { item in
+                    BarMark(x: .value("日期", item.date, unit: range.barUnit),
+                            y: .value("金額", item.total))
+                        .foregroundStyle(kind == .income ? Color.blue.gradient : Color.orange.gradient)
+                        .cornerRadius(3)
+                }
+                .frame(height: 170)
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// 各分類的金額與佔比，點進去看該分類在這段期間的每一筆
+    private var detailCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(kind == .income ? "收入明細" : "支出明細")
+                .font(.headline)
+
+            ForEach(categoryTotals) { item in
+                NavigationLink {
+                    RecordListView(title: item.category.title, filter: periodFilter(for: item.category))
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: item.category.icon)
+                            .foregroundStyle(item.category.color)
+                            .frame(width: 24)
+                        Text(item.category.title)
+                            .font(.subheadline)
+                        Spacer()
+                        Text(String(format: "%.1f%%", total > 0 ? item.total / total * 100 : 0))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(money(item.total))
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func periodFilter(for category: ExpenseCategory) -> (Expense) -> Bool {
+        let span = interval
+        return { $0.category == category && $0.date >= span.start && $0.date < span.end }
     }
 }

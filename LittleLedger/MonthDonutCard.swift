@@ -1,49 +1,42 @@
 import SwiftUI
 import Charts
 
-/// 動態牆最上方：當月分類圓餅圖（可左右切換月份）
+/// 動態牆最上方：月支出／月收入、支出分類圓餅圖、月結餘
 struct MonthDonutCard: View {
-    let expenses: [Expense]
-    @State private var offset = 0
+    let items: [Expense]
+    let isAll: Bool
 
-    private var monthStart: Date {
-        (Calendar.current.date(byAdding: .month, value: offset, to: .now) ?? .now).startOfMonth
-    }
-
-    private var monthExpenses: [Expense] {
-        expenses.filter { Calendar.current.isDate($0.date, equalTo: monthStart, toGranularity: .month) }
-    }
-
-    private var total: Double { monthExpenses.reduce(0) { $0 + $1.amount } }
+    private var spent: Double { items.expenseTotal }
+    private var earned: Double { items.incomeTotal }
 
     private var categoryTotals: [CategoryTotal] {
-        Dictionary(grouping: monthExpenses, by: { $0.category })
+        Dictionary(grouping: items.filter { !$0.isIncome }, by: { $0.category })
             .map { CategoryTotal(category: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
             .sorted { $0.total > $1.total }
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Button {
-                    offset -= 1
-                } label: {
-                    Image(systemName: "chevron.left")
+        VStack(spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isAll ? "累計支出" : "月支出")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(money(spent))
+                        .font(.title3.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.orange)
                 }
-                .buttonStyle(.borderless)
-
                 Spacer()
-                Text(monthStart.formatted(.dateTime.year().month()))
-                    .font(.headline)
-                Spacer()
-
-                Button {
-                    offset += 1
-                } label: {
-                    Image(systemName: "chevron.right")
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(isAll ? "累計收入" : "月收入")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(money(earned))
+                        .font(.title3.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.blue)
                 }
-                .buttonStyle(.borderless)
-                .disabled(offset >= 0)
             }
 
             ZStack {
@@ -63,10 +56,10 @@ struct MonthDonutCard: View {
                 }
 
                 VStack(spacing: 2) {
-                    Text("當月支出")
+                    Text(isAll ? "結餘" : "月結餘")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(money(total))
+                    Text(money(earned - spent))
                         .font(.title2.weight(.bold))
                         .monospacedDigit()
                 }
@@ -80,7 +73,7 @@ struct MonthDonutCard: View {
                             Text(item.category.title)
                                 .font(.caption)
                             Spacer()
-                            Text(String(format: "%.0f%%", total > 0 ? item.total / total * 100 : 0))
+                            Text(String(format: "%.0f%%", spent > 0 ? item.total / spent * 100 : 0))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

@@ -10,18 +10,27 @@ enum SampleData {
     }
 
     private static let templates: [Template] = [
-        Template(note: "趕作業必須先來一杯", amount: 150, category: .food),
+        Template(note: "趕作業必須先來一杯", amount: 150, category: .drink),
         Template(note: "趕末班車回宿舍", amount: 20, category: .transport),
         Template(note: "凌晨腦波弱買了新耳機", amount: 890, category: .shopping),
-        Template(note: "學校旁邊的雞腿便當", amount: 95, category: .food),
-        Template(note: "洗衣精特價，賺到", amount: 129, category: .home),
-        Template(note: "跟同學去看電影", amount: 320, category: .fun),
-        Template(note: "手搖飲第三杯了…", amount: 65, category: .food),
-        Template(note: "衛生紙一次買太多", amount: 210, category: .home),
-        Template(note: "Switch 遊戲特賣忍不住", amount: 599, category: .fun),
+        Template(note: "學校旁邊的雞腿便當", amount: 95, category: .lunch),
+        Template(note: "洗衣精特價，賺到", amount: 129, category: .daily),
+        Template(note: "跟同學去看電影", amount: 320, category: .entertainment),
+        Template(note: "手搖飲第三杯了…", amount: 65, category: .drink),
+        Template(note: "樓下早餐店的蛋餅", amount: 45, category: .breakfast),
+        Template(note: "衛生紙一次買太多", amount: 210, category: .daily),
+        Template(note: "Switch 遊戲特賣忍不住", amount: 599, category: .digital),
         Template(note: "捷運加值", amount: 300, category: .transport),
-        Template(note: "鹹酥雞配珍奶", amount: 180, category: .food),
+        Template(note: "鹹酥雞配珍奶", amount: 180, category: .snack),
+        Template(note: "趕報告前的晚餐", amount: 120, category: .dinner),
         Template(note: "新的筆記本，希望會認真寫", amount: 85, category: .shopping)
+    ]
+
+    /// 幾筆收入，讓月收入與結餘有東西可看
+    private static let incomes: [(offset: Int, note: String, amount: Double, category: ExpenseCategory)] = [
+        (2, "打工薪水", 18000, .salary),
+        (8, "信用卡回饋", 86, .cashback),
+        (20, "社團獎金", 1500, .bonus)
     ]
 
     private static let skippedOffsets: Set<Int> = [12, 19, 26, 31]
@@ -52,6 +61,13 @@ enum SampleData {
                                        note: t.note,
                                        date: date))
             }
+        }
+        for income in incomes {
+            let day = cal.date(byAdding: .day, value: -income.offset, to: today) ?? today
+            context.insert(Expense(amount: income.amount,
+                                   category: income.category,
+                                   note: income.note,
+                                   date: day.addingTimeInterval(9 * 3600)))
         }
         try? context.save()
     }

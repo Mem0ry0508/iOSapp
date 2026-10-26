@@ -1,13 +1,14 @@
 import SwiftUI
 import SwiftData
 
-/// 同一天的所有消費
+/// 同一天的所有紀錄
 struct DayGroup: Identifiable {
     let day: Date
     let items: [Expense]
 
     var id: Date { day }
-    var total: Double { items.reduce(0) { $0 + $1.amount } }
+    var expense: Double { items.expenseTotal }
+    var income: Double { items.incomeTotal }
 }
 
 struct FeedView: View {
@@ -15,46 +16,77 @@ struct FeedView: View {
     @Query(sort: \Expense.date, order: .reverse) private var expenses: [Expense]
     @State private var showAdd = false
     @State private var showCalendar = false
+    @State private var showPicker = false
+    @State private var month = Date().startOfMonth
+    @State private var showAll = false
+
+    /// 目前選到的月份（或全部）內的紀錄
+    private var periodItems: [Expense] {
+        if showAll { return expenses }
+        return expenses.filter { Calendar.current.isDate($0.date, equalTo: month, toGranularity: .month) }
+    }
 
     private var groups: [DayGroup] {
-        Dictionary(grouping: expenses, by: { $0.date.startOfDay })
+        Dictionary(grouping: periodItems, by: { $0.date.startOfDay })
             .map { DayGroup(day: $0.key, items: $0.value.sorted { $0.date > $1.date }) }
             .sorted { $0.day > $1.day }
+    }
+
+    private var headerTitle: String {
+        if showAll && !showCalendar { return "全部" }
+        return month.formatted(.dateTime.year().month())
     }
 
     var body: some View {
         NavigationStack {
             Group {
                 if showCalendar {
-                    StatsCalendarView(expenses: expenses)
+                    StatsCalendarView(expenses: expenses, month: $month)
                 } else {
                     feedList
                 }
             }
-            .navigationTitle(showCalendar ? "行事曆" : "記帳小本")
+            .navigationTitle("記帳小本")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        MoreView()
+                    } label: {
+                        Image(systemName: "line.3.horizontal")
+                    }
+                    .accessibilityLabel("更多")
+                }
+
+                ToolbarItem(placement: .principal) {
+                    Button {
+                        showPicker = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(headerTitle)
+                                .font(.headline)
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.bold))
+                        }
+                        .foregroundStyle(.primary)
+                    }
+                    .accessibilityLabel("選擇月份")
+                }
+
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SearchView()
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel("搜尋")
+
                     Button {
                         showCalendar.toggle()
                     } label: {
                         Image(systemName: showCalendar ? "chart.pie" : "calendar")
                     }
                     .accessibilityLabel(showCalendar ? "切換為動態牆" : "切換為行事曆")
-
-                    Menu {
-                        Button {
-                            SampleData.insert(into: context)
-                        } label: {
-                            Label("載入範例資料", systemImage: "tray.and.arrow.down")
-                        }
-                        Button(role: .destructive) {
-                            try? context.delete(model: Expense.self)
-                        } label: {
-                            Label("清空全部", systemImage: "trash")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -76,55 +108,59 @@ struct FeedView: View {
             .sheet(isPresented: $showAdd) {
                 AddExpenseView()
             }
+            .sheet(isPresented: $showPicker) {
+                MonthPickerSheet(month: $month, showAll: $showAll)
+                    .presentationDetents([.height(340)])
+            }
         }
     }
 
     private var feedList: some View {
-            List {
-                if !expenses.isEmpty {
-                    Section {
-                        MonthDonutCard(expenses: expenses)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    }
-                }
-
-                // 一天一個大框框：第一列是日期與當天總額，其餘是當天每筆消費（可左滑刪除）
-                ForEach(groups) { group in
-                    Section {
-                        DayHeaderRow(day: group.day, total: group.total)
-
-                        ForEach(group.items) { expense in
-                            ExpenseRow(expense: expense)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) {
-                                        delete(expense)
-                                    } label: {
-                                        Label("刪除", systemImage: "trash")
-                                    }
-                                }
-                        }
-                    }
-                }
+        List {
+            Section {
+                MonthDonutCard(items: periodItems, isAll: showAll)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-            .listStyle(.insetGrouped)
-            .contentMargins(.bottom, 90, for: .scrollContent)
-            .overlay {
-                if expenses.isEmpty {
+
+            if periodItems.isEmpty {
+                Section {
                     VStack(spacing: 8) {
                         Image(systemName: "square.and.pencil")
                             .font(.largeTitle)
                             .foregroundStyle(.secondary)
-                        Text("還沒有任何紀錄")
+                        Text("這段期間還沒有紀錄")
                             .font(.headline)
-                        Text("點右下角的 + 記下第一筆")
+                        Text("點右下角的 + 記下一筆")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.top, 120)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
                 }
             }
+
+            // 一天一個大框框：第一列是日期與當天收支，其餘是當天每筆紀錄（可左滑刪除）
+            ForEach(groups) { group in
+                Section {
+                    DayHeaderRow(day: group.day, expense: group.expense, income: group.income)
+
+                    ForEach(group.items) { expense in
+                        ExpenseRow(expense: expense)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    delete(expense)
+                                } label: {
+                                    Label("刪除", systemImage: "trash")
+                                }
+                            }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.bottom, 90, for: .scrollContent)
     }
 
     private func delete(_ expense: Expense) {
@@ -135,10 +171,11 @@ struct FeedView: View {
     }
 }
 
-/// 一天的框框最上面那一列：日期 + 當天總額
+/// 一天的框框最上面那一列：日期 + 當天支出／收入
 struct DayHeaderRow: View {
     let day: Date
-    let total: Double
+    let expense: Double
+    let income: Double
 
     private var title: String {
         let formatter = DateFormatter()
@@ -157,10 +194,104 @@ struct DayHeaderRow: View {
             Text(title)
                 .font(.subheadline.weight(.bold))
             Spacer()
-            Text(money(total))
-                .font(.subheadline.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(.orange)
+            HStack(spacing: 10) {
+                if income > 0 {
+                    Text("+" + money(income))
+                        .foregroundStyle(Color.green)
+                }
+                if expense > 0 {
+                    Text("-" + money(expense))
+                        .foregroundStyle(Color.orange)
+                }
+            }
+            .font(.subheadline.weight(.bold))
+            .monospacedDigit()
         }
+    }
+}
+
+/// 選月份：上面切年份，下面 12 個月，右上角「全部」
+struct MonthPickerSheet: View {
+    @Binding var month: Date
+    @Binding var showAll: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var year: Int
+
+    init(month: Binding<Date>, showAll: Binding<Bool>) {
+        _month = month
+        _showAll = showAll
+        _year = State(initialValue: Calendar.current.component(.year, from: month.wrappedValue))
+    }
+
+    private let cal = Calendar.current
+    private var currentYear: Int { cal.component(.year, from: .now) }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            HStack {
+                Button {
+                    year -= 1
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+
+                Text("\(year)年")
+                    .font(.headline)
+                    .frame(minWidth: 80)
+
+                Button {
+                    year += 1
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .disabled(year >= currentYear)
+
+                Spacer()
+
+                Button {
+                    showAll = true
+                    dismiss()
+                } label: {
+                    Text("全部")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(showAll ? Color.orange : Color(.systemGray5))
+                        .foregroundStyle(showAll ? Color.white : Color.primary)
+                        .clipShape(Capsule())
+                }
+            }
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                ForEach(1...12, id: \.self) { m in
+                    monthButton(m)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+    }
+
+    private func monthButton(_ m: Int) -> some View {
+        let date = cal.date(from: DateComponents(year: year, month: m)) ?? .now
+        let isFuture = date > Date().startOfMonth
+        let isSelected = !showAll && cal.isDate(date, equalTo: month, toGranularity: .month)
+
+        return Button {
+            month = date
+            showAll = false
+            dismiss()
+        } label: {
+            Text("\(m)月")
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(isSelected ? Color.orange : Color(.systemGray6))
+                .foregroundStyle(isSelected ? Color.white : (isFuture ? Color(.systemGray3) : Color.primary))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .disabled(isFuture)
     }
 }
