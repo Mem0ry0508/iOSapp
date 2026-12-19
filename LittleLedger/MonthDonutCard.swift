@@ -1,7 +1,7 @@
 import SwiftUI
 import Charts
 
-/// 動態牆最上方：月支出／月收入、支出分類圓餅圖、月結餘
+/// 首頁最上方：月支出／月收入、支出分類圓餅圖、月結餘
 struct MonthDonutCard: View {
     let items: [Expense]
     let isAll: Bool

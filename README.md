@@ -1,6 +1,6 @@
 # 記帳小本 LittleLedger
 
-像滑動態貼文一樣記帳的 iOS App。每一天是一個大框框，裡面列出當天的每一筆消費：分類、金額、一句吐槽。
+一天一個大框框、輕鬆記錄每筆消費的 iOS 記帳 App。每一天是一個大框框，裡面列出當天的每一筆消費：分類、金額、一句吐槽。
 **目前版本：原型 v0.1（iOS 課堂作業初版）**
 
 SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 16 以上，只支援 iPhone（直向）。
@@ -17,7 +17,7 @@ SwiftUI + SwiftData + Swift Charts，需要 iOS 17 / Xcode 16 以上，只支援
 
 | 位置 | 檔案 | 說明 |
 |---|---|---|
-| 動態牆 | FeedView / MonthDonutCard | 上方月支出／月收入、支出分類圓餅圖、月結餘；一天一個大框框，**左滑可刪除**；標題點開選年月（或「全部」）；右上角切換**行事曆**與搜尋；左上角進「更多」；**左右滑**切到第二頁預算水波圓圈；眼睛鈕可隱藏餘額；每月起始日可自訂 |
+| 首頁 | FeedView / MonthDonutCard | 上方月支出／月收入、支出分類圓餅圖、月結餘；一天一個大框框，**左滑可刪除**；標題點開選年月（或「全部」）；右上角切換**行事曆**與搜尋；左上角進「更多」；**左右滑**切到第二頁預算水波圓圈；眼睛鈕可隱藏餘額；每月起始日可自訂 |
 | 行事曆模式 | StatsCalendarView | 月曆標出有紀錄的日子，點日期看當天支出／收入／結餘與明細（可左滑刪除），「回到今日」 |
 | 新增記帳 | AddExpenseView | 支出／收入切換、16 種支出 + 9 種收入分類、計算機鍵盤、備註、照片、可補記過去日期、可選幣別 |
 | 統計 | StatsView | 支出／收入／結餘 × 月／半年／年／自訂區間，與上一期比較（增減），圓餅圖、長條圖、分類明細（點進去看該分類每一筆） |
@@ -47,9 +47,9 @@ LittleLedger/                 ← 原始碼資料夾（與專案同步，新增�
 ├── ContentView.swift         TabView、首次啟動載入範例資料
 ├── Models.swift              Expense、分類、Streak 計算
 ├── SampleData.swift          範例資料
-├── FeedView.swift            動態牆（一天一框、左滑刪除）
+├── FeedView.swift            首頁（一天一框、左滑刪除）
 ├── ExpenseRow.swift          單筆紀錄
-├── MonthDonutCard.swift      動態牆上方的月圓餅圖
+├── MonthDonutCard.swift      首頁上方的月圓餅圖
 ├── StatsCalendarView.swift   行事曆模式
 ├── RecordList.swift          依日期分組的紀錄清單（分類頁、搜尋共用）
 ├── AddExpenseView.swift      新增記帳（分類格 + 計算機鍵盤）

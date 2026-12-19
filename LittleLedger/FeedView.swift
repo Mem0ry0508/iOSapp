@@ -88,7 +88,7 @@ struct FeedView: View {
                     } label: {
                         Image(systemName: showCalendar ? "chart.pie" : "calendar")
                     }
-                    .accessibilityLabel(showCalendar ? "切換為動態牆" : "切換為行事曆")
+                    .accessibilityLabel(showCalendar ? "切換為列表" : "切換為行事曆")
                 }
             }
             .overlay(alignment: .bottomTrailing) {

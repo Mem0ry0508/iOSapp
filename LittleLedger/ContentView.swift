@@ -14,7 +14,7 @@ struct ContentView: View {
     var body: some View {
         TabView {
             FeedView()
-                .tabItem { Label("動態牆", systemImage: "rectangle.stack.fill") }
+                .tabItem { Label("首頁", systemImage: "rectangle.stack.fill") }
 
             StatsView()
                 .tabItem { Label("統計", systemImage: "chart.pie.fill") }
