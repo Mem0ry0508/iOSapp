@@ -87,7 +87,7 @@ struct AddExpenseView: View {
     @State private var pickedItem: PhotosPickerItem?
     @State private var photoData: Data?
 
-    private let accent = Color.orange
+    private let accent = Theme.accent
     private let gap: CGFloat = 8
     private let keyHeight: CGFloat = 68
 

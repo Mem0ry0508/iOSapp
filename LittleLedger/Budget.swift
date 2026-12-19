@@ -76,7 +76,7 @@ struct BudgetCard: View {
                 VStack(spacing: 10) {
                     Image(systemName: "target")
                         .font(.system(size: 40))
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Theme.accent)
                     Text("還沒有設定每月預算")
                         .font(.headline)
                     Text("設定之後，這裡會顯示這個月還剩多少可以花")
@@ -107,7 +107,7 @@ struct BudgetCard: View {
     private func waveCircle(budget: Double) -> some View {
         let remaining = budget - spent
         let ratio = remaining / budget
-        let tint = remaining < 0 ? Color.red : (ratio < 0.2 ? Color.orange : Color(red: 1.0, green: 0.45, blue: 0.45))
+        let tint = remaining < 0 ? Color.red : (ratio < 0.2 ? Theme.accent : Color(red: 1.0, green: 0.45, blue: 0.45))
 
         return ZStack {
             Circle()
@@ -184,7 +184,7 @@ struct BudgetView: View {
                 row(key: "total",
                     title: "每月總預算",
                     icon: "target",
-                    color: Color.orange,
+                    color: Theme.accent,
                     used: monthItems.expenseTotal)
             } footer: {
                 Text("預算金額以新台幣計算，每個月都會重新開始。")

@@ -35,6 +35,8 @@ struct SettingsView: View {
     @AppStorage("reminderMinutes") private var reminderMinutes = 21 * 60
     @AppStorage("appLock") private var appLock = false
     @AppStorage("smartSort") private var smartSort = false
+    @AppStorage("themeColor") private var themeColor = "orange"
+    @Query private var allExpenses: [Expense]
     @State private var confirmClear = false
 
     private var reminderTime: Binding<Date> {
@@ -88,7 +90,20 @@ struct SettingsView: View {
                 Text("密碼保護開啟後，每次從背景回到 App 都要用 Face ID 或手機密碼解鎖。智能分類排序會把常用的分類排在前面。")
             }
 
+            Section("外觀") {
+                Picker("主題色", selection: $themeColor) {
+                    ForEach(Theme.options, id: \.key) { option in
+                        Text(option.name).tag(option.key)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
             Section("資料") {
+                ShareLink(item: CSVExport.make(from: allExpenses),
+                          preview: SharePreview("記帳小本匯出.csv")) {
+                    Label("匯出全部紀錄 (CSV)", systemImage: "square.and.arrow.up")
+                }
                 Button("載入範例資料") {
                     SampleData.insert(into: context)
                 }

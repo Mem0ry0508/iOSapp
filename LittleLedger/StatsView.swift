@@ -289,7 +289,7 @@ struct StatsView: View {
 
         return HStack {
             statItem("收入", earned, Color.blue)
-            statItem("支出", spent, Color.orange)
+            statItem("支出", spent, Theme.accent)
             statItem("結餘", net, net >= 0 ? Color.green : Color.red)
         }
         .padding(16)
@@ -327,7 +327,7 @@ struct StatsView: View {
                 Chart(barTotals) { item in
                     BarMark(x: .value("日期", item.date, unit: barUnit),
                             y: .value("金額", item.total))
-                        .foregroundStyle(kind == .income ? Color.blue.gradient : Color.orange.gradient)
+                        .foregroundStyle(kind == .income ? Color.blue.gradient : Theme.accent.gradient)
                         .cornerRadius(3)
                 }
                 .frame(height: 170)

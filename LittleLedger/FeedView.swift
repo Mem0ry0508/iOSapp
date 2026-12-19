@@ -99,7 +99,7 @@ struct FeedView: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 58, height: 58)
-                        .background(Color.orange)
+                        .background(Theme.accent)
                         .clipShape(Circle())
                         .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
                 }
@@ -219,7 +219,7 @@ struct DayHeaderRow: View {
                 }
                 if expense > 0 {
                     Text("-" + money(expense))
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Theme.accent)
                 }
             }
             .font(.subheadline.weight(.bold))
@@ -274,7 +274,7 @@ struct MonthPickerSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
-                        .background(showAll ? Color.orange : Color(.systemGray5))
+                        .background(showAll ? Theme.accent : Color(.systemGray5))
                         .foregroundStyle(showAll ? Color.white : Color.primary)
                         .clipShape(Capsule())
                 }
@@ -305,7 +305,7 @@ struct MonthPickerSheet: View {
                 .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background(isSelected ? Color.orange : Color(.systemGray6))
+                .background(isSelected ? Theme.accent : Color(.systemGray6))
                 .foregroundStyle(isSelected ? Color.white : (isFuture ? Color(.systemGray3) : Color.primary))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }

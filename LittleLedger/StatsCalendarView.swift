@@ -10,7 +10,7 @@ struct StatsCalendarView: View {
     @Binding var month: Date
     @State private var selected = Date().startOfDay
 
-    private let accent = Color.orange
+    private let accent = Theme.accent
 
     // MARK: 計算
 
@@ -208,7 +208,7 @@ struct StatsCalendarView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack {
-                summaryItem("支出", spent, Color.orange)
+                summaryItem("支出", spent, Theme.accent)
                 summaryItem("收入", earned, Color.blue)
                 summaryItem("結餘", earned - spent, (earned - spent) >= 0 ? Color.green : Color.red)
             }

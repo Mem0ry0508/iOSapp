@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("didSeedDemo") private var didSeed = false
     @AppStorage("appLock") private var appLock = false
+    @AppStorage("themeColor") private var themeColor = "orange"
 
     @State private var unlocked = false
     @State private var needsAuth = true
@@ -22,7 +23,8 @@ struct ContentView: View {
             StreakView()
                 .tabItem { Label("簽到", systemImage: "flame.fill") }
         }
-        .tint(.orange)
+        .tint(Theme.accent)
+        .id(themeColor)
         .overlay {
             if appLock && !unlocked {
                 lockScreen
@@ -68,7 +70,7 @@ struct ContentView: View {
             VStack(spacing: 16) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 44))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.accent)
                 Text("記帳小本已鎖定")
                     .font(.headline)
                 Button("解鎖") {

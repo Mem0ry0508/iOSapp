@@ -7,7 +7,7 @@ struct StreakView: View {
     @State private var showAdd = false
     @State private var monthOffset = 0
 
-    private let accent = Color.orange
+    private let accent = Theme.accent
     private let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
 
     // MARK: 計算

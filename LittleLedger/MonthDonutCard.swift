@@ -26,7 +26,7 @@ struct MonthDonutCard: View {
                     Text(money(spent))
                         .font(.title3.weight(.bold))
                         .monospacedDigit()
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Theme.accent)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {

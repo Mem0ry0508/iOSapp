@@ -44,11 +44,11 @@ struct CategoryManageView: View {
                         VStack(spacing: 6) {
                             ZStack {
                                 Circle()
-                                    .strokeBorder(Color.orange, style: StrokeStyle(lineWidth: 1.5, dash: [4]))
+                                    .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4]))
                                     .frame(width: 52, height: 52)
                                 Image(systemName: "plus")
                                     .font(.system(size: 20, weight: .semibold))
-                                    .foregroundStyle(Color.orange)
+                                    .foregroundStyle(Theme.accent)
                             }
                             Text("新增分類")
                                 .font(.footnote.weight(.medium))
@@ -94,7 +94,7 @@ struct CategoryManageView: View {
                     .overlay(alignment: .topTrailing) {
                         if custom != nil {
                             Image(systemName: "pencil.circle.fill")
-                                .foregroundStyle(Color.orange)
+                                .foregroundStyle(Theme.accent)
                                 .padding(4)
                         }
                     }

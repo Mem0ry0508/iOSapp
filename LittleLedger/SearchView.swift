@@ -60,7 +60,7 @@ struct SearchView: View {
                         Text("共 \(results.count) 筆")
                         Spacer()
                         Text("支出 " + money(results.expenseTotal))
-                            .foregroundStyle(Color.orange)
+                            .foregroundStyle(Theme.accent)
                         Text("收入 " + money(results.incomeTotal))
                             .foregroundStyle(Color.blue)
                     }
@@ -191,7 +191,7 @@ struct CategoryPickList: View {
                 Spacer()
                 if selection.contains(item) {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Theme.accent)
                 }
             }
         }
