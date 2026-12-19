@@ -99,6 +99,15 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
 
+            Section {
+                LabeledContent("版本", value: "1.0 (1)")
+                NavigationLink("隱私說明") {
+                    PrivacyInfoView()
+                }
+            } header: {
+                Text("關於")
+            }
+
             Section("資料") {
                 ShareLink(item: CSVExport.make(from: allExpenses),
                           preview: SharePreview("記帳小本匯出.csv")) {
@@ -215,5 +224,29 @@ struct RatesView: View {
                 UserDefaults.standard.set(rates, forKey: "currencyRates")
             }
         )
+    }
+}
+
+
+/// App 內的隱私說明（上架時隱私權政策的內容）
+struct PrivacyInfoView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("資料只存在你的手機")
+                    .font(.title3.bold())
+                Text("記帳小本不需要註冊帳號，也沒有伺服器。你輸入的金額、分類、備註、照片與設定，都只儲存在這支手機裡，不會上傳，也不會分享給任何人。")
+                Text("權限用途")
+                    .font(.title3.bold())
+                Text("• Face ID：只用來在開啟密碼保護時解鎖 App。\n• 通知：只用來在你設定的時間提醒記帳。\n• 照片：只讀取你自己挑選的照片，附在該筆紀錄上。")
+                Text("匯出與刪除")
+                    .font(.title3.bold())
+                Text("你可以在「功能設定」匯出全部紀錄為 CSV，也可以隨時清空全部紀錄。刪除 App 會一併刪除手機裡的資料。")
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("隱私說明")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

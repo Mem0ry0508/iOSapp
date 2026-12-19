@@ -1,8 +1,10 @@
 import SwiftUI
+import SwiftData
 
 /// 一天的框框裡的「一筆消費」
 struct ExpenseRow: View {
     let expense: Expense
+    @Environment(\.modelContext) private var context
 
     private var subtitle: String {
         let time = expense.date.formatted(date: .omitted, time: .shortened)
@@ -45,5 +47,26 @@ struct ExpenseRow: View {
                 .foregroundStyle(expense.isIncome ? Color.green : Color.primary)
         }
         .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button {
+                repeatToday()
+            } label: {
+                Label("再記一筆（今天）", systemImage: "arrow.counterclockwise")
+            }
+        }
+    }
+
+    /// 長按複製這筆（分類、金額、幣別、備註都帶過去），日期改成現在
+    private func repeatToday() {
+        let copy = Expense(amount: expense.amount,
+                           category: ExpenseCategory.stored(expense.categoryRaw),
+                           note: expense.note,
+                           date: .now,
+                           currency: expense.currency)
+        copy.categoryRaw = expense.categoryRaw
+        copy.customCategory = expense.customCategory
+        context.insert(copy)
+        try? context.save()
     }
 }
