@@ -1,0 +1,12 @@
+PASS recurring daily backfill records=4
+PASS recurring nextDate is after today 
+PASS recurring run is idempotent records=4
+PASS recurring limit stops at 2 generated=2 active=false
+PASS monthly 31st -> end of Feb 2027-02-27 16:00:00 +0000
+PASS custom category assigned 寵物
+PASS custom category deleted falls back 其他
+PASS budget saved 
+PASS delete expense 7->6
+PASS csv header 
+PASS csv escapes quotes 
+PASS usd baseAmount 315.0
