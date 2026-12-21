@@ -147,6 +147,7 @@ struct AddExpenseView: View {
                     .padding(.vertical, 24)
                 }
 
+                suggestionBar
                 bottomPanel
             }
             .background(Color(.systemBackground))
@@ -174,6 +175,53 @@ struct AddExpenseView: View {
                     photoData = try? await item.loadTransferable(type: Data.self)
                 }
             }
+        }
+    }
+
+    // MARK: 常用記錄（智能備註）
+
+    private struct Suggestion: Identifiable, Hashable {
+        let note: String
+        let amount: Double
+        let currency: String
+        var id: String { "\(note)|\(amount)|\(currency)" }
+    }
+
+    /// 這個分類最常出現的「備註＋金額」，最多 5 組
+    private var suggestions: [Suggestion] {
+        let mine = allRecords.filter { $0.category == category && !$0.note.isEmpty }
+        let grouped = Dictionary(grouping: mine) {
+            Suggestion(note: $0.note, amount: $0.amount, currency: $0.currency)
+        }
+        return grouped.sorted { $0.value.count > $1.value.count }
+            .prefix(5).map { $0.key }
+    }
+
+    @ViewBuilder
+    private var suggestionBar: some View {
+        let items = suggestions
+        if !items.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(items) { item in
+                        Button {
+                            note = item.note
+                            currency = item.currency
+                            expression = item.amount.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))
+                        } label: {
+                            Text("\(item.note) \(moneyIn(item.amount, code: item.currency))")
+                                .font(.footnote)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(accent.opacity(0.14), in: Capsule())
+                                .foregroundStyle(accent)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
+            .background(Color(.systemBackground))
         }
     }
 
