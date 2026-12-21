@@ -77,6 +77,13 @@ struct FeedView: View {
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     NavigationLink {
+                        MessageCenterView()
+                    } label: {
+                        BellLabel()
+                    }
+                    .accessibilityLabel("訊息中心")
+
+                    NavigationLink {
                         SearchView()
                     } label: {
                         Image(systemName: "magnifyingglass")
