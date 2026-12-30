@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>記帳小本 LittleLedger</title>
+<meta name="claude:search" content="記帳小本 LittleLedger 的專案網站：iOS 記帳 App 的功能介紹、畫面截圖、Press Kit，以及學期工作報告（從 Crazy 8s 到實作的過程、架構、AI 協作與驗證紀錄）。橘色手帳風格，單頁長捲動，可作為課堂期末報告的簡報頁。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 版面：左右交錯的長頁；上半 App 對外介紹，下半學期工作報告 */
+:root{--bg:#fbf7f2;--ink:#2b2420;--mute:#7a6e65;--line:#eadfd3;--card:#fff;--accent:#f08a24;--accent-ink:#9a4a00;--blue:#3b8fd9;--font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181412;--ink:#f1e9e1;--mute:#a99c91;--line:#3a312b;--card:#231d19;--accent:#ff9b3d;--accent-ink:#ffbf84;--blue:#6db3f0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#181412;--ink:#f1e9e1;--mute:#a99c91;--line:#3a312b;--card:#231d19;--accent:#ff9b3d;--accent-ink:#ffbf84;--blue:#6db3f0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.75;font-size:16px}
+h1,h2,h3{text-wrap:balance;line-height:1.3;margin:0}
+a{color:var(--accent-ink)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+nav b{margin-right:auto;font-weight:900}
+nav a{text-decoration:none;font-size:14px;color:var(--mute)}
+nav a:hover,nav a:focus-visible{color:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+/* 造型加強：暖色漸層主視覺、手機外框、區塊交替底色 */
+:root{--grad:linear-gradient(135deg,#ffb457 0%,#f08a24 55%,#e2681b 100%);--tint:#fff1e0;--shadow:0 18px 40px -12px rgba(150,70,0,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tint:#241b14;--shadow:0 18px 40px -12px rgba(0,0,0,.7)}}
+:root[data-theme="dark"]{--tint:#241b14;--shadow:0 18px 40px -12px rgba(0,0,0,.7)}
+body{font-weight:400;letter-spacing:.01em}
+nav b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:18px}
+nav a{padding:4px 10px;border-radius:99px}
+nav a:hover,nav a:focus-visible{background:var(--tint);outline:none}
+.hero{background:var(--grad);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden;border-radius:0 0 48px 48px}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero::before{width:420px;height:420px;right:-120px;top:-160px}
+.hero::after{width:260px;height:260px;left:-90px;bottom:-130px}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(40px,7vw,72px);letter-spacing:.04em;text-shadow:0 4px 18px rgba(120,50,0,.3)}
+.hero p.lead{color:#fff;font-size:19px;font-weight:500;text-shadow:0 1px 3px rgba(110,45,0,.55)}
+.hero img.icon{width:104px;height:104px;border-radius:26px;box-shadow:0 12px 30px rgba(110,45,0,.45);border:3px solid rgba(255,255,255,.7)}
+.pills span{border:0;background:rgba(110,45,0,.35);color:#fff;font-weight:500}
+.hero .shots img,.feat img,.dl img,.pk img.big{border:6px solid #1f1a17;border-radius:30px;box-shadow:var(--shadow)}
+.hero .shots img{width:46%}
+.hero .shots img:first-child{transform:rotate(-4deg)}
+.hero .shots img:last-child{transform:rotate(4deg);margin-top:48px}
+.pk img.big{border:0;border-radius:44px}
+.sec{border-top:0}
+.sec h2{display:inline-block;position:relative;padding-bottom:8px}
+.sec h2::after{content:"";position:absolute;left:0;bottom:0;width:56%;height:5px;border-radius:5px;background:var(--grad)}
+#features .sec,#presskit .sec,#ai .sec,#reflect .sec{background:transparent}
+#demo,#presskit,#ai,#reflect{background:var(--tint)}
+.steps li,.box,blockquote{box-shadow:0 8px 22px -14px rgba(150,70,0,.5)}
+.steps li{border-radius:18px}
+.steps li::before{background:var(--grad);width:32px;height:32px;box-shadow:0 4px 10px rgba(240,138,36,.5)}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px 26px;box-shadow:0 10px 30px -20px rgba(150,70,0,.5)}
+.feat h3{color:var(--accent-ink)}
+.box{border-radius:20px}
+.box h3{color:var(--accent-ink)}
+.pk blockquote{border-left-width:5px}
+.dl a{color:var(--ink);font-weight:500}
+.tl{border-left:3px solid transparent;border-image:linear-gradient(var(--accent),#ffcf94) 1}
+.tl li::before{box-shadow:0 0 0 4px var(--tint)}
+.tbl{border:1px solid var(--line);border-radius:16px;background:var(--card)}
+th{background:var(--tint);color:var(--accent-ink);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+footer{text-align:center}
+@media(max-width:620px){.feat{padding:18px}.hero{border-radius:0 0 32px 32px}}
+</style>
+
+<style>
+/* 排版鬆一點：加大左右留白、限制文字寬度、拉開區塊間距 */
+.wrap{max-width:1000px;padding-left:clamp(28px,7vw,72px);padding-right:clamp(28px,7vw,72px)}
+nav .wrap{padding-left:clamp(20px,5vw,48px);padding-right:clamp(20px,5vw,48px)}
+body{font-size:17px;line-height:1.9}
+.sec{padding-top:84px;padding-bottom:84px}
+.sec h2{margin-bottom:12px}
+.sec .sub{margin:0 0 44px;max-width:34em;font-size:16px}
+.hero{padding:72px 0 88px}
+.hero .wrap{gap:56px}
+.hero p.lead{max-width:24em;line-height:1.8}
+.feat{grid-template-columns:210px 1fr;gap:48px;padding:36px 44px;margin-bottom:36px}
+.feat:nth-child(even){grid-template-columns:1fr 210px}
+.feat p,.feat ul{max-width:30em}
+.feat ul{margin-top:14px;line-height:1.9}
+.feat h3{margin-bottom:10px}
+.steps{gap:20px}.steps li{padding:24px 22px}
+.two{gap:40px}
+.box{padding:28px 30px}
+.box ul{line-height:1.9}
+.box li{margin-bottom:6px}
+.pk{gap:48px}
+.pk blockquote{padding:20px 24px;margin-bottom:22px}
+.dl{gap:22px;margin-top:18px}
+.tl li{margin-bottom:26px}
+th,td{padding:14px 16px}
+h3[style]{margin-top:56px!important}
+#reflect p,#ai p{max-width:36em}
+@media(max-width:620px){
+ .wrap{padding-left:22px;padding-right:22px}
+ .sec{padding-top:56px;padding-bottom:56px}
+ .feat,.feat:nth-child(even){grid-template-columns:1fr;gap:24px;padding:26px 24px}
+ .box{padding:22px}
+ .two{gap:28px}
+}
+.sec h2+.two,.sec h2+.steps{margin-top:32px}
+.box h3{margin-bottom:12px}
+</style>
+
+<style>
+/* 主視覺文字：用較高的優先權，避免被區塊內的舊樣式蓋掉 */
+header .hero p.lead{color:#fff;font-weight:500;text-shadow:0 1px 3px rgba(110,45,0,.55)}
+header .hero .pills span{background:rgba(255,255,255,.9);color:#8a3f00;border:0;font-weight:700}
+header .hero h1{color:#fff}
+</style>
+
+<style>
+/* 示範步驟：數字圓圈獨立一欄，不壓到文字 */
+ol.steps li{display:grid;grid-template-columns:36px 1fr;column-gap:16px;align-items:start}
+ol.steps li::before{margin:2px 0 0;width:36px;height:36px;line-height:1;font-size:16px;align-self:start}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>記帳小本</b><a href="#app">App 介紹</a><a href="#features">功能</a><a href="#presskit">Press Kit</a><a href="#report">學期報告</a><a href="#evidence">驗證</a></div></nav>
+
+<header>
+<style>
+.hero{padding:44px 0 28px}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+.hero img.icon{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(240,138,36,.35)}
+.hero h1{font-size:clamp(34px,6vw,56px);font-weight:900;margin-top:16px}
+.hero p.lead{font-size:18px;color:var(--mute);max-width:30em}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pills span{border:1.5px solid var(--accent);color:var(--accent-ink);border-radius:99px;padding:2px 12px;font-size:14px}
+.hero .shots{display:flex;gap:14px;justify-content:center}
+.hero .shots img{width:46%;border-radius:22px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.hero .shots img:last-child{margin-top:36px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}}
+</style>
+<div class="hero" id="app"><div class="wrap">
+<div>
+<img class="icon" src="img/icon.png" alt="記帳小本 App 圖示：筆記本與硬幣">
+<h1>記帳小本</h1>
+<p class="lead">一天一個大框框，幾秒鐘記下每一筆。用連續記帳日曆和預算水波圓圈，讓記帳變成不會中斷的小習慣。</p>
+<div class="pills"><span>iOS 17+</span><span>SwiftUI · SwiftData</span><span>iPhone 直向</span><span>楊曼奇 D1499154</span></div>
+</div>
+<div class="shots"><img src="img/home-days.jpg" alt="首頁：依日期分組的記帳框"><img src="img/home-donut.jpg" alt="首頁：月支出與分類圓餅圖"></div>
+</div></div>
+</header>
+
+<main>
+<section id="features">
+<style>
+.sec{padding-top:48px;padding-bottom:48px;border-top:1px solid var(--line)}
+.sec h2{font-size:clamp(24px,4vw,34px);font-weight:900;margin-bottom:6px}
+.sec .sub{color:var(--mute);margin:0 0 28px}
+.feat{display:grid;grid-template-columns:200px 1fr;gap:26px;align-items:center;margin-bottom:34px}
+.feat:nth-child(even){grid-template-columns:1fr 200px}
+.feat:nth-child(even) img{order:2}
+.feat img{width:200px;border-radius:20px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.feat h3{font-size:22px;margin-bottom:6px}
+.feat p{margin:0;color:var(--mute)}
+.feat ul{margin:8px 0 0;padding-left:20px}
+@media(max-width:620px){.feat,.feat:nth-child(even){grid-template-columns:1fr}.feat:nth-child(even) img{order:0}.feat img{width:170px}}
+</style>
+<div class="wrap sec">
+<h2>它能做什麼</h2><p class="sub">App 的價值與功能，畫面都是模擬器上的實際截圖。</p>
+<div class="feat"><img src="img/home-days.jpg" alt="首頁每日紀錄"><div><h3>首頁：一天一個框</h3><p>當天的每一筆收支集中在同一個框裡，一眼看到分類、金額與備註。</p><ul><li>左滑刪除</li><li>標題點開選年月，或看「全部」</li><li>可自訂每月起始日（例如薪水日）</li></ul></div></div>
+<div class="feat"><img src="img/add.jpg" alt="新增記帳畫面"><div><h3>新增：兩下就記完</h3><p>先選分類，再用計算機鍵盤輸入金額，按 OK 完成。</p><ul><li>支出 16 種、收入 9 種分類，可新增自訂分類</li><li>常用記錄：選分類後，一鍵帶入最常用的備註與金額</li><li>備註、照片、補記過去日期</li><li>11 種幣別，統計時換算成主要貨幣</li></ul></div></div>
+<div class="feat"><img src="img/home-donut.jpg" alt="月支出圓餅圖"><div><h3>圓餅圖與月結餘</h3><p>首頁最上方顯示月支出、月收入與分類佔比，眼睛鈕可以隱藏餘額。往左滑是預算水波圓圈。</p></div></div>
+<div class="feat"><img src="img/calendar.jpg" alt="行事曆模式"><div><h3>行事曆模式</h3><p>月曆標出有記帳的日子，點日期看當天的支出、收入、結餘與明細。</p></div></div>
+<div class="feat"><img src="img/stats.jpg" alt="統計頁"><div><h3>統計</h3><p>支出／收入／結餘，月、半年、年或自訂區間，並與上一期比較。有圓餅圖、每日長條圖，點分類可看每一筆。</p></div></div>
+<div class="feat"><img src="img/streak.jpg" alt="連續記帳"><div><h3>連續記帳</h3><p>當天新增至少一筆才算簽到，今天還沒記時從昨天往回算，不會馬上歸零。</p></div></div>
+<div class="feat"><img src="img/budget.jpg" alt="預算設定"><div><h3>預算</h3><p>設定每月總預算與各分類預算，首頁第二頁用水波圓圈顯示剩餘。</p></div></div>
+<div class="feat"><img src="img/categories.jpg" alt="分類管理"><div><h3>分類管理與規律記帳</h3><p>看每個分類的筆數，新增自訂分類。房租、訂閱、薪水可設成規律記帳，開 App 時自動補記。</p></div></div>
+<div class="feat"><img src="img/settings.jpg" alt="功能設定"><div><h3>設定</h3><p>每月與每週起始日、提醒、主要貨幣與匯率、密碼保護、主題色、CSV 匯出、隱私說明。</p></div></div>
+<div class="feat"><div style="grid-column:1/-1"><h3>更多細節</h3><p>訊息中心（首頁鈴鐺）會依資料提醒預算超支、今天還沒記、即將自動記帳的項目，以及和上期的比較。另有搜尋與篩選、每日提醒通知、Face ID 密碼保護、長按一筆「再記一筆」、CSV 匯出與 App 內隱私說明。</p></div></div>
+</div>
+</section>
+
+<section id="demo">
+<style>
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;margin-bottom:8px}
+</style>
+<div class="wrap sec">
+<h2>現場 Demo 順序</h2><p class="sub">報告時照這個順序操作，每一步都能在 App 裡直接做到。</p>
+<ol class="steps">
+<li>首頁看當月圓餅圖與每日紀錄，左右滑到預算水波圓圈。</li>
+<li>按右下角 ＋，選「午餐」，輸入金額，按 OK，回首頁確認多了一筆。</li>
+<li>切到行事曆模式，點選今天，看當天結餘；左滑刪除剛才那筆。</li>
+<li>統計頁切換月／半年／年，點進一個分類看明細。</li>
+<li>簽到頁看連續天數；更多 → 功能設定切換主題色、匯出 CSV。</li>
+</ol>
+</div>
+</section>
+
+<section id="presskit">
+<style>
+.pk{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:start}
+.pk img.big{width:200px;border-radius:44px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.pk blockquote{margin:0 0 16px;padding:14px 18px;background:var(--card);border-left:4px solid var(--accent);border-radius:0 12px 12px 0}
+.dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin-top:12px}
+.dl a{display:block;text-decoration:none;text-align:center;font-size:13px;color:var(--mute)}
+.dl img{width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:4px}
+@media(max-width:620px){.pk{grid-template-columns:1fr}}
+</style>
+<div class="wrap sec">
+<h2>Press Kit</h2><p class="sub">圖示、產品文案與截圖。點圖片開啟原尺寸檔，再自行儲存。</p>
+<div class="pk">
+<div><img class="big" src="img/icon.png" alt="App 圖示"><p style="font-size:13px;color:var(--mute)"><a href="presskit/AppIcon-1024.png">1024×1024 PNG</a></p></div>
+<div>
+<blockquote><b>一句話</b><br>記帳小本讓你用最少的步驟記下每一筆花費，再用連續天數和預算圓圈，把記帳變成習慣。</blockquote>
+<blockquote><b>簡介</b><br>記帳小本是一款 iPhone 記帳 App。每天的收支集中在一個框裡，支援 25 種分類與自訂分類、11 種幣別、月預算、規律記帳、搜尋、統計圖表與連續記帳日曆。資料都存在手機裡，可用 Face ID 上鎖，也能匯出 CSV。</blockquote>
+<b>截圖</b>
+<div class="dl">
+<a href="presskit/home-days.png"><img src="img/home-days.jpg" alt="">首頁</a>
+<a href="presskit/home-donut.png"><img src="img/home-donut.jpg" alt="">圓餅圖</a>
+<a href="presskit/add.png"><img src="img/add.jpg" alt="">新增</a>
+<a href="presskit/calendar.png"><img src="img/calendar.jpg" alt="">行事曆</a>
+<a href="presskit/stats.png"><img src="img/stats.jpg" alt="">統計</a>
+<a href="presskit/streak.png"><img src="img/streak.jpg" alt="">連續記帳</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="report">
+<style>
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--accent)}
+.tl li{position:relative;margin-bottom:18px;padding-left:12px}
+.tl li::before{content:"";position:absolute;left:-26px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--accent)}
+.tl time{font-size:13px;color:var(--accent-ink);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.two img{width:100%;border-radius:14px;border:1px solid var(--line)}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box h3{font-size:18px;margin-bottom:6px}
+.box ul{margin:6px 0 0;padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.tbl{overflow-x:auto}
+</style>
+<div class="wrap sec">
+<h2>學期工作報告</h2><p class="sub">從想法到實作的過程。</p>
+
+<h3 style="margin:8px 0 14px">1. 構想到實作</h3>
+<div class="two">
+<div><ol class="tl" style="list-style:none">
+<li><time>階段一　構想</time><br>確定題目是「像滑動態一樣記帳」的 App，用 Crazy 8s 手繪 8 種版面，整理出核心流程。</li>
+<li><time>階段二　原型</time><br>做出第一版原型「帳牆」，命名為記帳小本；改成依日期分組、加左滑刪除、行事曆模式與月圓餅圖，並轉成 Xcode 專案。</li>
+<li><time>階段三　功能擴充</time><br>參考市面上記帳 App 的常見功能，加入收支、搜尋、自訂分類、多幣別、每月起始日、預算、規律記帳，並設計 App 圖示。</li>
+<li><time>階段四　期中成果</time><br>核心畫面成形，完成期中報告。</li>
+<li><time>階段五　完善與驗證</time><br>介面用語統一為「首頁」，加入單元測試與自我檢查、主題色、CSV 匯出、長按再記一筆、常用記錄與訊息中心。</li>
+</ol></div>
+<div><img src="img/wireframe.jpg" alt="Crazy 8s 手繪線框圖"><p style="font-size:13px;color:var(--mute);margin:6px 0 0">Crazy 8s 手繪線框圖。月曆、圓餅圖、長條圖與「365 Day」連續記帳，後來都成了實際畫面。</p></div>
+</div>
+
+<h3 style="margin:36px 0 14px">2. 架構與技術選擇</h3>
+<div class="two">
+<div class="box"><h3>技術</h3><ul>
+<li><b>SwiftUI</b>：畫面用宣告式寫，改資料畫面自動更新。</li>
+<li><b>SwiftData</b>：4 個 @Model（Expense、RecurringItem、CustomCategory、BudgetItem），資料只存在本機，不需要伺服器。</li>
+<li><b>Swift Charts</b>：統計用的圓餅圖與長條圖。</li>
+<li><b>PhotosUI、UserNotifications、LocalAuthentication</b>：照片、每日提醒、Face ID。</li>
+<li>設定值（主題色、貨幣、匯率、起始日）放 UserDefaults。</li></ul></div>
+<div class="box"><h3>設計決策</h3>
+<p style="margin:0 0 10px;color:var(--mute);font-size:15px">做每個功能時選了什麼、為什麼這樣選。</p>
+<ul>
+<li><b>資料存在手機裡。</b>不用註冊帳號、不需要伺服器，離線也能記帳。跨裝置同步留給後續。</li>
+<li><b>匯率由使用者自己設定。</b>不依賴線上匯率服務，沒網路也能換算，也能照自己的習慣調整。</li>
+<li><b>金額統一換算成主要貨幣。</b>外幣照原幣別保存，統計時換算後加總，不同幣別的花費才能放在一起比較。</li>
+<li><b>計算邏輯集中在一個檔案。</b>分類、幣別、月份區間、連續天數都放在 Models.swift，和畫面分開，才能直接寫單元測試。</li>
+<li><b>發票載具先不接。</b>需要向財政部申請 API，列在後續發展方向。</li>
+</ul></div>
+</div>
+<p style="margin-top:14px">約 4,000 行 Swift，原始碼檔 19 個，Xcode 專案用同步資料夾，新增檔案會自動加入。</p>
+
+<h3 style="margin:36px 0 14px">3. UI 結構</h3>
+<div class="tbl"><table>
+<tr><th>位置</th><th>內容</th></tr>
+<tr><td>Tab「首頁」</td><td>FeedView、MonthDonutCard、行事曆模式；右下 ＋ 進新增；左上「更多」進搜尋、分類管理、預算、規律記帳、功能設定</td></tr>
+<tr><td>Tab「統計」</td><td>StatsView：區間切換、比較、圓餅與長條圖、分類明細</td></tr>
+<tr><td>Tab「簽到」</td><td>StreakView：連續天數與月曆</td></tr>
+</table></div>
+</div>
+</section>
+
+<section id="ai">
+<div class="wrap sec">
+<h2>與 AI 協作</h2><p class="sub">我提出需求與截圖，Claude 負責實作，我負責驗收與決定合併。</p>
+<div class="two">
+<div class="box"><h3>流程</h3><ul>
+<li>我用文字和參考 App 截圖說明想要的功能。</li>
+<li>Claude 在獨立的功能分支寫程式，並在 Xcode 建置；每個功能一條分支，例如 App 圖示、左滑刪除、統計月曆、預算與規律記帳、主題與匯出、訊息中心。</li>
+<li>我在模擬器看畫面、回報問題；確認後我才說「合併」，合併過的分支都保留。</li>
+<li>每次提交都附上 AI 共同作者標記，可在 git 紀錄查到。</li></ul></div>
+<div class="box"><h3>協作方式的取捨</h3><ul>
+<li>畫面與手勢由我在模擬器確認；另外用程式讓 App 自動切頁截圖，輔助檢查版面。</li>
+<li>單元測試在 Xcode 按 ⌘U 執行，結果看主控台。</li>
+<li>實機測試曾遇到 Developer Mode、配對與 DeviceSupport 錯誤，目前以模擬器為主。</li></ul></div>
+</div>
+</div>
+</section>
+
+<section id="evidence">
+<div class="wrap sec">
+<h2>驗證與測試</h2><p class="sub">每一項都標示驗證方式與目前的結果。</p>
+<div class="tbl"><table>
+<tr><th>項目</th><th>結果</th><th>方式與內容</th></tr>
+<tr><td>Xcode 建置</td><td><b style="color:#1d8a4a">✔ 已通過</b></td><td>多次在 Xcode 按 Run，建置成功並在 iPhone 17 模擬器啟動；最新一次（含主題與匯出）只有一則「更新專案設定」警告，沒有錯誤。</td></tr>
+<tr><td>主要畫面</td><td><b style="color:#1d8a4a">✔ 已通過</b></td><td>首頁、統計、連續記帳三個分頁由 App 在模擬器內自動切換並截圖（Debug 工具，未納入正式版），分頁標籤已是「首頁」。行事曆為手動截圖。</td></tr>
+<tr><td>單元測試</td><td><b style="color:#1d8a4a">✔ 已通過</b></td><td>LittleLedgerTests 有 11 個測試：分類數量與舊分類轉換、匯率與換算、金額加總、月份區間（起始日 1 與 5）、連續天數（斷掉、最長）。Xcode 主控台顯示「Test run with 11 tests in 1 suite passed」。</td></tr>
+<tr><td>資料層自我檢查</td><td><b style="color:#1d8a4a">✔ 已通過</b></td><td>在模擬器內用記憶體資料庫跑 12 項檢查，全部通過：規律記帳補記 4 筆且重跑不重複、限 2 次後停用、每月 31 日遇 2 月記在月底、自訂分類指派與刪除後退回「其他」、預算儲存、刪除紀錄、CSV 標題與引號跳脫、外幣換算。</td></tr>
+<tr><td>子頁面渲染</td><td><b style="color:#1d8a4a">✔ 已通過</b></td><td>新增、更多、設定、預算、搜尋、分類管理、規律記帳、隱私說明八個畫面都在模擬器內截圖並檢視，版面正常。</td></tr>
+</table></div>
+
+</div>
+</section>
+
+<section id="reflect">
+<div class="wrap sec">
+<h2>目前成果與後續方向</h2><p class="sub">專案已經可以安裝使用，也整理成方便接手延伸的樣子。</p>
+<div class="two">
+<div class="box"><h3>目前成果</h3><ul>
+<li>可實際使用的記帳 App：收支、25 種分類、多幣別、預算、規律記帳、統計、連續記帳、訊息中心。</li>
+<li>從手繪線框圖到完整畫面，過程留在 git 紀錄。</li>
+<li>11 個單元測試與 12 項資料層檢查，並附上說明文件。</li></ul></div>
+<div class="box"><h3>後續發展方向</h3><ul>
+<li>發票載具自動記帳：串接財政部電子發票 API。</li>
+<li>雲端同步與共享帳本：使用 iCloud（CloudKit）同步 SwiftData。</li>
+<li>桌面小工具：新增 Widget Target，以 App Group 共用資料。</li>
+<li>更多自訂：可擴充的主題色、分類圖示與報表。</li></ul></div>
+</div>
+<div class="box" style="margin-top:40px"><h3>如何接手</h3><ul>
+<li>原始碼在 GitHub：Mem0ry0508/iOSapp，用 Xcode 開啟 LittleLedger.xcodeproj 即可執行。</li>
+<li>README 說明畫面與檔案對照，docs 資料夾有測試報告與截圖。</li>
+<li>慣例：每個功能開一條分支，建置與測試都通過再合併。</li></ul></div>
+<h3 style="margin-top:44px">心得</h3>
+<p>需求拆成小功能、各放在獨立分支，每一步都能建置也能回頭。AI 能快速產出程式，但畫面是否好用、資料是否正確，仍要自己驗收，所以才補上單元測試、自我檢查與驗證清單。</p>
+</div>
+</section>
+</main>
+
+<footer><div class="wrap" style="padding:28px 20px 48px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)">記帳小本 LittleLedger · 楊曼奇 D1499154 · 原始碼：GitHub Mem0ry0508/iOSapp</div></footer>
+</body>
+</html>
